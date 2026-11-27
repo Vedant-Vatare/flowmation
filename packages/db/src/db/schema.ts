@@ -60,6 +60,7 @@ export const usersTable = pgTable("users", {
 	id: uuid().defaultRandom().primaryKey(),
 	email: varchar({ length: 255 }).notNull().unique(),
 	name: varchar({ length: 255 }).notNull(),
+	passwordHash: text("password_hash"),
 	googleOauthId: varchar("google_oauth_id", { length: 255 }).unique(),
 	createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });

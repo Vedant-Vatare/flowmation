@@ -71,3 +71,19 @@ export const authenticateAdminUser = asyncHandler(
 		}
 	},
 );
+
+const authCookieOpts = {
+	httpOnly: true,
+	secure: true,
+	sameSite: "none" as const,
+	maxAge: 14 * 24 * 60 * 60 * 1000,
+	domain: getCookieDomain(),
+};
+
+export const setAuthCookies = (res: Response, token: string) => {
+	res.cookie("auth_token", token, authCookieOpts);
+	res.cookie("is_authenticated", "true", {
+		...authCookieOpts,
+		httpOnly: false,
+	});
+};

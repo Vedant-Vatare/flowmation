@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { db, eq, or, passkeysTable, usersTable } from "@nodebase/db";
+import { db, eq, or, passkeysTable, sql, usersTable } from "@nodebase/db";
 import { redis } from "@nodebase/redis";
 import { createJWT, verifyJWT } from "@nodebase/shared/utils";
 import {
@@ -7,7 +7,6 @@ import {
 	type AuthenticatorTransport,
 	generateAuthenticationOptions,
 	generateRegistrationOptions,
-	type RegistrationResponseJSON,
 	type VerifiedAuthenticationResponse,
 	type VerifiedRegistrationResponse,
 	verifyAuthenticationResponse,
@@ -17,7 +16,7 @@ import type { Request, Response } from "express";
 import { OAuth2Client } from "google-auth-library";
 import createHttpError from "http-errors";
 import { z } from "zod";
-import { getCookieDomain } from "@/utils/auth.utils.js";
+import { getCookieDomain, setAuthCookies } from "@/utils/auth.utils.js";
 
 const getAuthConfig = () => {
 	const RP_NAME = process.env.RP_NAME;
@@ -36,14 +35,6 @@ const getAuthConfig = () => {
 
 const COOKIE_DOMAIN = getCookieDomain();
 const COOKIE_SAME_SITE = "none" as const;
-
-const authCookieOpts = {
-	httpOnly: true,
-	secure: true,
-	sameSite: COOKIE_SAME_SITE,
-	maxAge: 14 * 24 * 60 * 60 * 1000,
-	domain: COOKIE_DOMAIN,
-};
 
 const challengeCookieOpts = {
 	httpOnly: true,
@@ -106,14 +97,6 @@ const generatePasskeyName = (userAgent: string | undefined): string => {
 	else if (ua.includes("linux")) os = "Linux";
 
 	return `${browser} on ${os}`;
-};
-
-const setAuthCookies = (res: Response, token: string) => {
-	res.cookie("auth_token", token, authCookieOpts);
-	res.cookie("is_authenticated", "true", {
-		...authCookieOpts,
-		httpOnly: false,
-	});
 };
 
 async function googleAuthorization(res: Response, state: string) {
@@ -279,7 +262,7 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 		throw createHttpError.BadRequest("Google email could not be verified");
 
 	const googleOauthId = String(payload.sub);
-	const email = String(payload.email);
+	const email = payload.email.toLowerCase();
 	const name = String(payload.name ?? email.split("@")[0]);
 
 	if (state.startsWith("account:")) {
@@ -350,24 +333,30 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 		[user] = await db
 			.select()
 			.from(usersTable)
-			.where(eq(usersTable.email, email))
+			.where(sql`lower(${usersTable.email}) = ${email}`)
 			.limit(1);
 
 		if (user) {
+			return res.redirect(
+				`${process.env.CLIENT_URL}/auth/login?google=link_required`,
+			);
+		}
+		[user] = await db
+			.insert(usersTable)
+			.values({ email, name, googleOauthId })
+			.onConflictDoNothing()
+			.returning();
+		if (!user) {
+			// A concurrent callback may already have created this Google identity.
 			[user] = await db
-				.update(usersTable)
-				.set({ googleOauthId })
-				.where(eq(usersTable.id, user.id))
-				.returning();
-		} else {
-			[user] = await db
-				.insert(usersTable)
-				.values({
-					email,
-					name,
-					googleOauthId,
-				})
-				.returning();
+				.select()
+				.from(usersTable)
+				.where(eq(usersTable.googleOauthId, googleOauthId))
+				.limit(1);
+			if (!user)
+				return res.redirect(
+					`${process.env.CLIENT_URL}/auth/login?google=link_required`,
+				);
 		}
 	}
 
@@ -401,88 +390,42 @@ export const passkeyInitiate = async (req: Request, res: Response) => {
 	const { email } = req.body;
 	if (!email) throw createHttpError.BadRequest("Email is required");
 
-	const { RP_NAME, RP_ID } = getAuthConfig();
-
-	const [existingUser] = await db
-		.select()
-		.from(usersTable)
-		.where(eq(usersTable.email, email))
-		.limit(1);
-
-	const userPasskeys = existingUser
-		? await db
-				.select()
-				.from(passkeysTable)
-				.where(eq(passkeysTable.userId, existingUser.id))
-		: [];
-
-	if (existingUser && userPasskeys.length === 0)
-		throw createHttpError.Conflict(
-			"Sign in with Google, then add a passkey in Settings",
+	const { RP_ID } = getAuthConfig();
+	const userPasskeys = await db
+		.select({
+			credentialId: passkeysTable.credentialId,
+			transports: passkeysTable.transports,
+		})
+		.from(passkeysTable)
+		.innerJoin(usersTable, eq(passkeysTable.userId, usersTable.id))
+		.where(eq(usersTable.email, email));
+	if (!userPasskeys.length)
+		throw createHttpError.BadRequest(
+			"No passkey available. Sign in with your password or Google.",
 		);
-
-	const needsRegistration = !existingUser;
-
-	if (needsRegistration) {
-		const options = await generateRegistrationOptions({
-			rpName: RP_NAME,
-			rpID: RP_ID,
-			userID: Buffer.from(email, "utf-8"),
-			userName: email,
-			userDisplayName: email,
-			attestationType: "none",
-			excludeCredentials: buildExcludeCredentials(userPasskeys),
-			authenticatorSelection: {
-				residentKey: "preferred",
-				userVerification: "preferred",
-				authenticatorAttachment: "platform",
-			},
-		});
-
-		res.cookie("passkey_auth_mode", "signup", challengeCookieOpts);
-		res.cookie(
-			"passkey_auth_challenge",
-			options.challenge,
-			challengeCookieOpts,
-		);
-		res.cookie("passkey_auth_email", email, challengeCookieOpts);
-
-		return res.status(200).json({ mode: "signup", options });
-	}
-
 	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
 		allowCredentials: buildExcludeCredentials(userPasskeys),
 		userVerification: "preferred",
 	});
 
-	res.cookie("passkey_auth_mode", "login", challengeCookieOpts);
+	await redis.set(`passkey:login:${options.challenge}`, email, "EX", 300);
 	res.cookie("passkey_auth_challenge", options.challenge, challengeCookieOpts);
-	res.cookie("passkey_auth_email", email, challengeCookieOpts);
 
-	return res.status(200).json({ mode: "login", options });
+	return res.status(200).json({ options });
 };
 
 export const passkeyVerify = async (req: Request, res: Response) => {
 	const body = req.body;
 	const expectedChallenge = req.cookies.passkey_auth_challenge;
-	const email = req.cookies.passkey_auth_email;
-	const mode = req.cookies.passkey_auth_mode;
 
-	if (!expectedChallenge || !email || !mode) {
+	if (!expectedChallenge) {
 		throw createHttpError.BadRequest("could not verify the passkey");
 	}
 
 	try {
-		if (mode === "signup") {
-			return await handlePasskeySignup(
-				req,
-				res,
-				body as RegistrationResponseJSON,
-				expectedChallenge,
-				email,
-			);
-		}
+		const email = await redis.getdel(`passkey:login:${expectedChallenge}`);
+		if (!email) throw createHttpError.BadRequest("Passkey challenge expired");
 		return await handlePasskeyLogin(
 			res,
 			body as AuthenticationResponseJSON,
@@ -493,74 +436,6 @@ export const passkeyVerify = async (req: Request, res: Response) => {
 		clearChallengeCookies(res);
 		throw error;
 	}
-};
-
-const handlePasskeySignup = async (
-	req: Request,
-	res: Response,
-	body: RegistrationResponseJSON,
-	expectedChallenge: string,
-	email: string,
-) => {
-	const { RP_ID, ORIGIN } = getAuthConfig();
-	let verification: VerifiedRegistrationResponse;
-	try {
-		verification = await verifyRegistrationResponse({
-			response: body,
-			expectedChallenge,
-			expectedOrigin: ORIGIN,
-			expectedRPID: RP_ID,
-			requireUserVerification: false,
-		});
-	} catch (error) {
-		console.error("verifyRegistrationResponse error", error);
-		throw createHttpError.BadRequest((error as Error).message);
-	}
-
-	const { verified, registrationInfo } = verification;
-	if (!verified || !registrationInfo) {
-		throw createHttpError.BadRequest("Passkey registration failed");
-	}
-
-	const [existingUser] = await db
-		.select()
-		.from(usersTable)
-		.where(eq(usersTable.email, email))
-		.limit(1);
-
-	if (existingUser)
-		throw createHttpError.Conflict(
-			"Account already exists. Sign in before adding a passkey",
-		);
-	const name = email.split("@")[0] || "User";
-	const [user] = await db
-		.insert(usersTable)
-		.values({ email: email as string, name })
-		.returning();
-	if (!user) throw createHttpError.InternalServerError("Failed to create user");
-
-	const { credential } = registrationInfo;
-	const publicKey = Buffer.from(new Uint8Array(credential.publicKey)).toString(
-		"base64url",
-	);
-
-	const passkeyName = generatePasskeyName(req.headers["user-agent"]);
-
-	await db.insert(passkeysTable).values({
-		userId: user.id,
-		name: passkeyName,
-		credentialId: credential.id,
-		publicKey,
-		counter: credential.counter,
-		transports: credential.transports,
-	});
-
-	clearChallengeCookies(res);
-
-	const token = await createJWT({ userId: user.id });
-	setAuthCookies(res, token);
-
-	return res.status(200).json({ verified });
 };
 
 const handlePasskeyLogin = async (
@@ -668,6 +543,7 @@ export const generatePasskeyRegistration = async (
 		},
 	});
 
+	await redis.set(`passkey:enroll:${options.challenge}`, userId, "EX", 300);
 	res.cookie("passkey_reg_challenge", options.challenge, challengeCookieOpts);
 
 	return res.status(200).json(options);
@@ -684,7 +560,10 @@ export const verifyPasskeyRegistration = async (
 	const body = req.body;
 	const expectedChallenge = req.cookies.passkey_reg_challenge;
 
-	if (!expectedChallenge) {
+	if (
+		!expectedChallenge ||
+		(await redis.getdel(`passkey:enroll:${expectedChallenge}`)) !== userId
+	) {
 		throw createHttpError.BadRequest("Challenge expired or not found");
 	}
 

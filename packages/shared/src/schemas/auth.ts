@@ -1,9 +1,12 @@
 import { z } from "zod";
 
-export const userSignupSchema = z.object({
-	email: z.email({ message: "Invalid email field" }),
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(255));
+export const userSignupSchema = z.object({ email: emailSchema });
+export const userLoginSchema = userSignupSchema.extend({
+	password: z.string().min(1).max(256),
 });
-
-export const userLoginSchema = z.object({
-	email: z.email({ message: "Invalid email field" }),
+export const verifySignupSchema = userLoginSchema.extend({
+	password: z.string().min(12).max(256),
+	code: z.string().regex(/^\d{6}$/),
+	challenge: z.uuid(),
 });

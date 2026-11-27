@@ -7,6 +7,7 @@ import triggerRouter from "@/routes/trigger.routes.js";
 import { errorHandler, RequestTimeOutHandler } from "./utils/api.utils.js";
 
 const app = express();
+app.set("trust proxy", process.env.TRUSTED_PROXY_ADDRESSES || "loopback");
 const isProduction = process.env.NODE_ENV === "production";
 
 app.use(

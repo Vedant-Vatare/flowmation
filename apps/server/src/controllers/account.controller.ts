@@ -9,10 +9,13 @@ export const getAccount = async (_req: Request, res: Response) => {
 			name: usersTable.name,
 			email: usersTable.email,
 			googleConnected: usersTable.googleOauthId,
+			passwordHash: usersTable.passwordHash,
 		})
 		.from(usersTable)
 		.where(eq(usersTable.id, res.locals.userId));
+
 	if (!user) throw createHttpError.NotFound("Account not found");
+
 	const passkeys = await db
 		.select({
 			id: passkeysTable.id,
@@ -22,10 +25,12 @@ export const getAccount = async (_req: Request, res: Response) => {
 		})
 		.from(passkeysTable)
 		.where(eq(passkeysTable.userId, res.locals.userId));
+
 	return res.json({
 		name: user.name,
 		email: user.email,
 		googleConnected: !!user.googleConnected,
+		hasPassword: !!user.passwordHash,
 		passkeys,
 	});
 };
@@ -54,23 +59,29 @@ export const updateAccount = async (req: Request, res: Response) => {
 export const deletePasskey = async (req: Request, res: Response) => {
 	if (!z.uuid().safeParse(req.params.id).success)
 		throw createHttpError.BadRequest("Invalid passkey");
+
 	await db.transaction(async (tx) => {
 		const [user] = await tx
 			.select()
 			.from(usersTable)
 			.where(eq(usersTable.id, res.locals.userId))
 			.for("update");
+
 		if (!user) throw createHttpError.NotFound("Account not found");
+
 		const passkeys = await tx
 			.select({ id: passkeysTable.id })
 			.from(passkeysTable)
 			.where(eq(passkeysTable.userId, user.id));
+
 		if (!passkeys.some((passkey) => passkey.id === req.params.id))
 			throw createHttpError.NotFound("Passkey not found");
-		if (!user.googleOauthId && passkeys.length <= 1)
+
+		if (!user.googleOauthId && !user.passwordHash && passkeys.length <= 1)
 			throw createHttpError.Conflict(
 				"Add another passkey before removing your only sign-in method",
 			);
+
 		await tx
 			.delete(passkeysTable)
 			.where(
