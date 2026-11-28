@@ -37,6 +37,10 @@ app.use(express.json({ limit: "10mb" }));
 
 app.use("/api/v1", APIRouterV1);
 
+app.get("/ping", (_req, res) => {
+	res.status(200).type("text/plain").send("pong");
+});
+
 app.use(errorHandler);
 
 app.listen(process.env.SERVER_PORT, () => {

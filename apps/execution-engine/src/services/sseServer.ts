@@ -51,8 +51,9 @@ export const sseClients = new Map<
 >();
 export const eventBuffers = new Map<string, string[]>();
 
-const clientOrigin = new URL(process.env.CLIENT_URL ?? "http://localhost:5173")
-	.origin;
+const clientUrl = new URL(process.env.CLIENT_URL ?? "http://localhost:5173");
+const clientOrigin = clientUrl.origin;
+const allowSameOrigin = process.env.SSE_ALLOW_SAME_ORIGIN === "true";
 
 const corsHeaders: Record<string, string> = {
 	"Access-Control-Allow-Origin": clientOrigin,
@@ -87,8 +88,12 @@ Bun.serve({
 
 			GET: async (req, server) => {
 				const origin = req.headers.get("origin");
+				const sameOriginRequest =
+					allowSameOrigin &&
+					origin === null &&
+					req.headers.get("host") === clientUrl.host;
 
-				if (origin !== clientOrigin) {
+				if (origin !== clientOrigin && !sameOriginRequest) {
 					return new Response("Forbidden", { status: 403 });
 				}
 

@@ -61,6 +61,9 @@ jobs:
           biome.json
           turbo.json
           docker-compose.yaml
+          /compose.self-host.yaml
+          /.dockerignore
+          /docker/
           .github
           deployment.sh
           ecosystem.config.cjs

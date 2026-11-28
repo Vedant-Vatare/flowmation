@@ -1,0 +1,21 @@
+# Start with an empty context, then include the build inputs.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+
+!apps/*/package.json
+!apps/*/tsconfig*.json
+!apps/*/src
+!apps/client/index.html
+!apps/client/vite.config.ts
+!apps/client/public
+
+!packages/*/*.json
+!packages/*/src
+!packages/db/drizzle.config.ts
+!packages/db/drizzle
+
+!docker/nginx.conf
+**/.env*
