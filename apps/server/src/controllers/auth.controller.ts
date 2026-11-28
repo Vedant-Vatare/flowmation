@@ -160,15 +160,12 @@ export const logout = async (_req: Request, res: Response) => {
 	res.clearCookie("is_authenticated", clearCookieOpts);
 	clearChallengeCookies(res);
 	res.clearCookie("passkey_reg_challenge", clearCookieOpts);
-	return res.status(200).json({ message: "Logged out successfully" });
+	return res.status(200).json({ message: "Signed out." });
 };
 
 export const getCurrentUser = async (_req: Request, res: Response) => {
 	const userId = res.locals.userId;
-	if (!userId)
-		throw createHttpError.Unauthorized(
-			"please login to get the user information.",
-		);
+	if (!userId) throw createHttpError.Unauthorized("Sign in to continue.");
 
 	const [user] = await db
 		.select({
@@ -195,11 +192,11 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 		!state ||
 		typeof state !== "string"
 	) {
-		throw createHttpError.BadRequest("Missing code or state");
+		throw createHttpError.BadRequest("Couldn't finish signing in with Google.");
 	}
 
 	if (!savedState || state !== savedState) {
-		throw createHttpError.BadRequest("Invalid OAuth state");
+		throw createHttpError.BadRequest("Your Google sign-in expired.");
 	}
 
 	res.clearCookie("oauth_google_login_state", {
@@ -239,18 +236,16 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 		scope?: string;
 		token_type?: string;
 		error?: string;
-		error_description?: string;
 	};
 
 	if (!tokenResponse.ok) {
-		throw createHttpError.BadRequest(
-			`Failed to exchange code: ${tokens.error_description || tokens.error}`,
-		);
+		console.warn("Google rejected the sign-in request", tokens.error);
+		throw createHttpError.BadRequest("Couldn't finish signing in with Google.");
 	}
 
 	const idToken = tokens.id_token;
 	if (!idToken) {
-		throw createHttpError.BadRequest("No id_token received from Google");
+		throw createHttpError.BadRequest("Couldn't finish signing in with Google.");
 	}
 
 	const ticket = await new OAuth2Client(clientId).verifyIdToken({
@@ -259,7 +254,7 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 	});
 	const payload = ticket.getPayload();
 	if (!payload?.sub || !payload.email || !payload.email_verified)
-		throw createHttpError.BadRequest("Google email could not be verified");
+		throw createHttpError.BadRequest("Couldn't verify your Google email.");
 
 	const googleOauthId = String(payload.sub);
 	const email = payload.email.toLowerCase();
@@ -387,7 +382,7 @@ export const googleCallback = async (req: Request, res: Response) => {
 };
 
 export const passkeyInitiate = async (req: Request, res: Response) => {
-	const { email } = req.body;
+	const email = req.body?.email;
 	if (!email) throw createHttpError.BadRequest("Email is required");
 
 	const { RP_ID } = getAuthConfig();
@@ -400,9 +395,7 @@ export const passkeyInitiate = async (req: Request, res: Response) => {
 		.innerJoin(usersTable, eq(passkeysTable.userId, usersTable.id))
 		.where(eq(usersTable.email, email));
 	if (!userPasskeys.length)
-		throw createHttpError.BadRequest(
-			"No passkey available. Sign in with your password or Google.",
-		);
+		throw createHttpError.BadRequest("No passkey is set up for this email.");
 	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
 		allowCredentials: buildExcludeCredentials(userPasskeys),
@@ -417,15 +410,18 @@ export const passkeyInitiate = async (req: Request, res: Response) => {
 
 export const passkeyVerify = async (req: Request, res: Response) => {
 	const body = req.body;
+	if (!body?.id)
+		throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
 	const expectedChallenge = req.cookies.passkey_auth_challenge;
 
 	if (!expectedChallenge) {
-		throw createHttpError.BadRequest("could not verify the passkey");
+		throw createHttpError.BadRequest("Start passkey sign-in again.");
 	}
 
 	try {
 		const email = await redis.getdel(`passkey:login:${expectedChallenge}`);
-		if (!email) throw createHttpError.BadRequest("Passkey challenge expired");
+		if (!email)
+			throw createHttpError.BadRequest("Your passkey sign-in expired.");
 		return await handlePasskeyLogin(
 			res,
 			body as AuthenticationResponseJSON,
@@ -463,7 +459,7 @@ const handlePasskeyLogin = async (
 
 	const passkey = userPasskey[0];
 	if (!passkey || passkey.userId !== existingUser.id) {
-		throw createHttpError.BadRequest("Invalid passkey credential");
+		throw createHttpError.BadRequest("The passkey doesn't match this account.");
 	}
 
 	let verification: VerifiedAuthenticationResponse;
@@ -482,13 +478,13 @@ const handlePasskeyLogin = async (
 			requireUserVerification: false,
 		});
 	} catch (error) {
-		console.error("verifyAuthenticationResponse error", error);
-		throw createHttpError.BadRequest((error as Error).message);
+		console.error("Passkey sign-in failed", error);
+		throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
 	}
 
 	const { verified, authenticationInfo } = verification;
 	if (!verified) {
-		throw createHttpError.BadRequest("Passkey verification failed");
+		throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
 	}
 
 	await db
@@ -513,7 +509,7 @@ export const generatePasskeyRegistration = async (
 ) => {
 	const { RP_NAME, RP_ID } = getAuthConfig();
 	const userId = res.locals.userId;
-	if (!userId) throw createHttpError.Unauthorized("User not logged in");
+	if (!userId) throw createHttpError.Unauthorized("Sign in to continue.");
 
 	const [user] = await db
 		.select()
@@ -555,7 +551,7 @@ export const verifyPasskeyRegistration = async (
 ) => {
 	const { RP_ID, ORIGIN } = getAuthConfig();
 	const userId = res.locals.userId;
-	if (!userId) throw createHttpError.Unauthorized("User not logged in");
+	if (!userId) throw createHttpError.Unauthorized("Sign in to continue.");
 
 	const body = req.body;
 	const expectedChallenge = req.cookies.passkey_reg_challenge;
@@ -564,7 +560,7 @@ export const verifyPasskeyRegistration = async (
 		!expectedChallenge ||
 		(await redis.getdel(`passkey:enroll:${expectedChallenge}`)) !== userId
 	) {
-		throw createHttpError.BadRequest("Challenge expired or not found");
+		throw createHttpError.BadRequest("Your passkey setup expired.");
 	}
 
 	let verification: VerifiedRegistrationResponse;
@@ -577,15 +573,15 @@ export const verifyPasskeyRegistration = async (
 			requireUserVerification: false,
 		});
 	} catch (error) {
-		console.error("verifyRegistrationResponse error", error);
+		console.error("Passkey setup failed", error);
 		res.clearCookie("passkey_reg_challenge", clearCookieOpts);
-		throw createHttpError.BadRequest((error as Error).message);
+		throw createHttpError.BadRequest("Couldn't add your passkey.");
 	}
 
 	const { verified, registrationInfo } = verification;
 	if (!verified || !registrationInfo) {
 		res.clearCookie("passkey_reg_challenge", clearCookieOpts);
-		throw createHttpError.BadRequest("Passkey registration failed");
+		throw createHttpError.BadRequest("Couldn't add your passkey.");
 	}
 
 	const { credential } = registrationInfo;

@@ -1,12 +1,49 @@
 import { z } from "zod";
 
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(255));
-export const userSignupSchema = z.object({ email: emailSchema });
+const invalidEmail = "Enter a valid email address.";
+const passwordTooLong = "That password is too long.";
+const emailSchema = z
+	.string({ error: invalidEmail })
+	.trim()
+	.toLowerCase()
+	.max(255, { error: invalidEmail })
+	.pipe(z.email({ error: invalidEmail }));
+export const userSignupSchema = z.object(
+	{ email: emailSchema },
+	{ error: "Check your details." },
+);
 export const userLoginSchema = userSignupSchema.extend({
-	password: z.string().min(1).max(256),
+	password: z
+		.string({ error: "Enter your password." })
+		.min(1, { error: "Enter your password." })
+		.max(256, { error: passwordTooLong }),
 });
+
+export const signupPasswordRequirements = [
+	{ label: "At least 12 characters", check: z.string().min(12) },
+	{ label: "A letter", check: z.string().regex(/\p{L}/u) },
+	{ label: "A number", check: z.string().regex(/\p{Nd}/u) },
+	{
+		label: "A symbol, like ! or @",
+		check: z.string().regex(/[\p{P}\p{S}]/u),
+	},
+] as const;
+
+export const signupPasswordSchema = z
+	.string({ error: "Enter your password." })
+	.max(256, { error: passwordTooLong })
+	.refine(
+		(password) =>
+			signupPasswordRequirements.every(
+				({ check }) => check.safeParse(password).success,
+			),
+		{ error: "Your password doesn't meet the requirements." },
+	);
+
 export const verifySignupSchema = userLoginSchema.extend({
-	password: z.string().min(12).max(256),
-	code: z.string().regex(/^\d{6}$/),
-	challenge: z.uuid(),
+	password: signupPasswordSchema,
+	code: z
+		.string({ error: "Enter your verification code." })
+		.regex(/^\d{6}$/, { error: "Check your verification code." }),
+	challenge: z.uuid({ error: "Request a new verification code." }),
 });

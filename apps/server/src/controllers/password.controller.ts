@@ -8,11 +8,7 @@ import {
 } from "node:crypto";
 import { db, sql, usersTable } from "@nodebase/db";
 import { redis } from "@nodebase/redis";
-import {
-	userLoginSchema,
-	userSignupSchema,
-	verifySignupSchema,
-} from "@nodebase/shared";
+import type { userLogin, userSignup, VerifySignup } from "@nodebase/shared";
 import { createJWT } from "@nodebase/shared/utils";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
@@ -22,10 +18,7 @@ let hashing = false;
 const fallbackSalt = randomBytes(16).toString("hex");
 
 async function derivePassword(password: string, salt: string): Promise<Buffer> {
-	if (hashing)
-		throw createHttpError.TooManyRequests(
-			"Sign-in is busy. Please try again shortly.",
-		);
+	if (hashing) throw createHttpError.TooManyRequests("Try again in a moment.");
 	hashing = true;
 	try {
 		return await new Promise<Buffer>((resolve, reject) => {
@@ -54,7 +47,7 @@ async function limitRequests(key: string, limit: number, seconds: number) {
 	);
 	if (Number(count) > limit)
 		throw createHttpError.TooManyRequests(
-			"Too many attempts. Please try again later.",
+			"Too many attempts. Try again later.",
 		);
 }
 
@@ -77,10 +70,7 @@ async function clearMatchingCode(key: string, digest: string) {
 }
 
 export async function startEmailSignup(req: Request, res: Response) {
-	const input = userSignupSchema.safeParse(req.body);
-	if (!input.success)
-		throw createHttpError.BadRequest("Enter a valid email address");
-	const { email } = input.data;
+	const { email } = req.body as userSignup;
 	const apiKey = process.env.RESEND_API_KEY;
 	if (!apiKey)
 		throw createHttpError.ServiceUnavailable(
@@ -96,7 +86,7 @@ export async function startEmailSignup(req: Request, res: Response) {
 
 	if (existing)
 		throw createHttpError.Conflict(
-			"An account already uses this email. Sign in to continue.",
+			"There's already an account with this email.",
 		);
 
 	const challenge = randomUUID();
@@ -126,9 +116,7 @@ export async function startEmailSignup(req: Request, res: Response) {
 		});
 
 		if (!sent.ok)
-			throw createHttpError.BadGateway(
-				"Could not send the verification email. Try again in a minute.",
-			);
+			throw createHttpError.BadGateway("Couldn't send the verification code.");
 	} catch (error) {
 		await clearMatchingCode(key, digest);
 		throw error;
@@ -137,21 +125,17 @@ export async function startEmailSignup(req: Request, res: Response) {
 }
 
 export async function verifyEmailSignup(req: Request, res: Response) {
-	const input = verifySignupSchema.safeParse(req.body);
-	if (!input.success)
-		throw createHttpError.BadRequest(
-			"Enter the six-digit code and a password of 12 to 256 characters.",
-		);
-	const { email, code, challenge, password } = input.data;
+	const { email, code, challenge, password } = req.body as VerifySignup;
 	await limitRequests(`signup:attempt:${challenge}`, 5, 600);
 	await limitRequests(`signup:verify:ip:${req.ip}`, 60, 600);
 	const key = `signup:code:${email}`;
 	const digest = codeDigest(challenge, code);
 
-	if ((await redis.get(key)) !== digest)
-		throw createHttpError.BadRequest(
-			"Invalid or expired code. Use the most recent email or request a new code.",
-		);
+	const savedDigest = await redis.get(key);
+	if (!savedDigest)
+		throw createHttpError.BadRequest("That verification code has expired.");
+	if (savedDigest !== digest)
+		throw createHttpError.BadRequest("That verification code is incorrect.");
 
 	const salt = randomBytes(16).toString("hex");
 	const hash = await derivePassword(password, salt);
@@ -166,7 +150,7 @@ export async function verifyEmailSignup(req: Request, res: Response) {
 		.returning({ id: usersTable.id });
 	if (!user)
 		throw createHttpError.Conflict(
-			"Account already exists. Sign in to continue.",
+			"There's already an account with this email.",
 		);
 
 	await clearMatchingCode(key, digest);
@@ -177,10 +161,7 @@ export async function verifyEmailSignup(req: Request, res: Response) {
 }
 
 export async function passwordLogin(req: Request, res: Response) {
-	const input = userLoginSchema.safeParse(req.body);
-	if (!input.success)
-		throw createHttpError.BadRequest("Enter your email and password");
-	const { email, password } = input.data;
+	const { email, password } = req.body as userLogin;
 	await limitRequests(`password:ip:${req.ip}`, 60, 300);
 	await limitRequests(`password:attempt:${email}`, 15, 300);
 	const [user] = await db

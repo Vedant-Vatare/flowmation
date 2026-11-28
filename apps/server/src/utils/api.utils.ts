@@ -13,6 +13,7 @@ type RequestField = "body" | "params" | "query";
 type ValidationOptions = {
 	parse?: boolean;
 	key?: string;
+	useIssueMessage?: boolean;
 };
 
 export const validateRequest = (
@@ -63,7 +64,9 @@ export const validateRequest = (
 		if (!zodResponse.success) {
 			return res.status(400).json({
 				error: "ValidationError",
-				message: "Invalid data",
+				message:
+					(options.useIssueMessage && zodResponse.error.issues[0]?.message) ||
+					"Invalid data",
 				errors: flattenError(zodResponse.error),
 			});
 		}

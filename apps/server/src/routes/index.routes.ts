@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, urlencoded } from "express";
 import accountRouter from "@/routes/account.routes.js";
 import authRouter from "@/routes/auth.routes.js";
 import credentialsRouter from "@/routes/credentials.routes.js";
@@ -13,6 +13,9 @@ import workflowRouter from "@/routes/workflow.routes.js";
 const router = Router() as Router;
 
 router.use("/auth", authRouter);
+
+router.use(urlencoded({ extended: true }));
+
 router.use("/account", accountRouter);
 router.use("/credentials", credentialsRouter);
 router.use("/nodes", nodeRouter);
@@ -22,4 +25,5 @@ router.use("/workflow-connections", workflowConnectionsRouter);
 router.use("/executions", workflowExecutionsRouter);
 router.use("/webhooks", webhookRouter);
 router.use("/templates", templatesRouter);
+
 export default router;

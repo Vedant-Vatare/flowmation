@@ -1,8 +1,9 @@
 import {
-	type RequestHandler,
-	Router,
-	type Router as routerType,
-} from "express";
+	userLoginSchema,
+	userSignupSchema,
+	verifySignupSchema,
+} from "@nodebase/shared";
+import { Router, type Router as routerType } from "express";
 import {
 	generatePasskeyRegistration,
 	getCurrentUser,
@@ -18,20 +19,26 @@ import {
 	startEmailSignup,
 	verifyEmailSignup,
 } from "@/controllers/password.controller.js";
-import { asyncHandler } from "@/utils/api.utils.js";
+import { asyncHandler, validateRequest } from "@/utils/api.utils.js";
 import { authenticateUser } from "@/utils/auth.utils.js";
 
 const router = Router() as routerType;
 
-const requireJson: RequestHandler = (req, res, next) => {
-	if (!req.is("application/json"))
-		return res.status(415).json({ message: "Send a JSON request" });
-	next();
-};
-
-router.post("/signup", requireJson, asyncHandler(startEmailSignup));
-router.post("/signup/verify", requireJson, asyncHandler(verifyEmailSignup));
-router.post("/login", requireJson, asyncHandler(passwordLogin));
+router.post(
+	"/signup",
+	validateRequest(userSignupSchema, "body", { useIssueMessage: true }),
+	asyncHandler(startEmailSignup),
+);
+router.post(
+	"/signup/verify",
+	validateRequest(verifySignupSchema, "body", { useIssueMessage: true }),
+	asyncHandler(verifyEmailSignup),
+);
+router.post(
+	"/login",
+	validateRequest(userLoginSchema, "body", { useIssueMessage: true }),
+	asyncHandler(passwordLogin),
+);
 
 router.get("/me", authenticateUser, asyncHandler(getCurrentUser));
 router.get("/google", asyncHandler(googleLogin));
