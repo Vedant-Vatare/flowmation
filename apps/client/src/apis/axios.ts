@@ -19,19 +19,21 @@ api.interceptors.response.use(
 	async (error) => {
 		if (!(error instanceof AxiosError)) return Promise.reject(error);
 
-		if (error.response?.status === 401 && !isLoggingOut) {
+		if (
+			error.response?.status === 401 &&
+			error.config?.url !== "/auth/login" &&
+			!isLoggingOut
+		) {
 			isLoggingOut = true;
 
 			const message = error.response?.data?.message;
-			if (message) {
-				toast.info(`${message}\nLogin again to continue.`);
-			}
+			toast.info(message || "Sign in to continue.");
 
 			try {
 				await logOutUserApi();
 			} catch (e: unknown) {
-				console.log("failed to log out", e);
-				toast.error("fail to logout user");
+				console.error("Sign-out failed", e);
+				toast.error("Couldn't sign you out.");
 			}
 
 			await clearAuthCookie();

@@ -374,7 +374,9 @@ export function SecuritySettings() {
 			/>
 		);
 	const protectedLast =
-		!query.data.googleConnected && query.data.passkeys.length === 1;
+		!query.data.googleConnected &&
+		!query.data.hasPassword &&
+		query.data.passkeys.length === 1;
 	return (
 		<section className="settings-form" aria-labelledby="passkeys-title">
 			<div className="flex flex-wrap items-start justify-between gap-4 pb-6">

@@ -4,6 +4,7 @@ export type Account = {
 	name: string;
 	email: string;
 	googleConnected: boolean;
+	hasPassword: boolean;
 	passkeys: {
 		id: string;
 		name: string;

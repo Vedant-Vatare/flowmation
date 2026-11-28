@@ -16,25 +16,35 @@ export const getCurrentUserApi = async () => {
 	return res.data.user;
 };
 
-type PasskeyInitiateResponse = (
-	| { mode: "signup"; options: PublicKeyCredentialCreationOptionsJSON }
-	| { mode: "login"; options: PublicKeyCredentialRequestOptionsJSON }
-) &
-	Record<string, unknown>;
+export async function startEmailSignup(email: string) {
+	const { data } = await api.post<{ challenge: string }>("/auth/signup", {
+		email,
+	});
+	return data.challenge;
+}
 
-export const initiatePasskeyAuth = async (email: string) => {
-	const res = await api.post<PasskeyInitiateResponse>(
-		"/auth/passkey/initiate",
-		{ email },
-	);
-	const { mode, options } = res.data;
-	return { mode, options } as
-		| { mode: "signup"; options: PublicKeyCredentialCreationOptionsJSON }
-		| { mode: "login"; options: PublicKeyCredentialRequestOptionsJSON };
-};
+export async function verifyEmailSignup(input: {
+	email: string;
+	password: string;
+	code: string;
+	challenge: string;
+}) {
+	await api.post("/auth/signup/verify", input);
+}
+
+export async function loginWithPassword(email: string, password: string) {
+	await api.post("/auth/login", { email, password });
+}
+
+export async function initiatePasskeyAuth(email: string) {
+	const { data } = await api.post<{
+		options: PublicKeyCredentialRequestOptionsJSON;
+	}>("/auth/passkey/initiate", { email });
+	return data.options;
+}
 
 export const verifyPasskeyAuth = async (
-	attResp: RegistrationResponseJSON | AuthenticationResponseJSON,
+	attResp: AuthenticationResponseJSON,
 ) => {
 	const res = await api.post<{ verified: boolean }>(
 		"/auth/passkey/verify",
