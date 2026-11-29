@@ -27,6 +27,8 @@ COPY --from=runtime-deps /app/ ./
 COPY --parents --from=build /app/./apps/server/dist /app/./apps/execution-engine/dist \
     /app/./apps/integration-worker/dist /app/./packages/*/dist ./
 COPY packages/db/drizzle/ ./packages/db/drizzle/
+COPY packages/db/seeds/ ./packages/db/seeds/
+
 ENV NODE_ENV=production
 USER node
 CMD ["node", "apps/server/dist/index.js"]

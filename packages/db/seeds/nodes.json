@@ -1,0 +1,7539 @@
+[
+  {
+    "name": "AI",
+    "task": "action.ai",
+    "description": "Send prompts to AI models from OpenAI, DeepSeek, Anthropic, and Gemini",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Provider",
+        "name": "provider",
+        "type": "dropdown",
+        "value": "openai",
+        "options": [
+          {
+            "label": "OpenAI",
+            "value": "openai"
+          },
+          {
+            "label": "OpenRouter",
+            "value": "openrouter"
+          },
+          {
+            "label": "DeepSeek",
+            "value": "deepseek"
+          },
+          {
+            "label": "Anthropic",
+            "value": "anthropic"
+          },
+          {
+            "label": "Gemini",
+            "value": "gemini"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Model",
+        "name": "model",
+        "description": "Use hyphens (e.g. gpt-4o, gemini-2.5-flash-lite, claude-sonnet-4-20250514)",
+        "placeholder": "e.g. gpt-4o, gemini-2.5-flash-lite",
+        "type": "input",
+        "value": "gpt-4o",
+        "required": true
+      },
+      {
+        "label": "Prompt",
+        "name": "prompt",
+        "placeholder": "Enter your prompt...",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Max Tokens",
+        "name": "maxTokens",
+        "type": "number",
+        "value": "1000",
+        "required": false
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "ai"
+  },
+  {
+    "name": "Airtable",
+    "task": "action.airtable",
+    "description": "List, get, create, update, or delete records in an Airtable base",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "list_records",
+        "options": [
+          {
+            "label": "List Records",
+            "value": "list_records"
+          },
+          {
+            "label": "Get Record",
+            "value": "get_record"
+          },
+          {
+            "label": "Create Record",
+            "value": "create_record"
+          },
+          {
+            "label": "Update Record",
+            "value": "update_record"
+          },
+          {
+            "label": "Delete Record",
+            "value": "delete_record"
+          }
+        ],
+        "default": "list_records",
+        "required": true
+      },
+      {
+        "label": "Base ID",
+        "name": "baseId",
+        "placeholder": "appXXXXXXXXXXXXXX",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Table Name",
+        "name": "tableName",
+        "placeholder": "Leads",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Record ID",
+        "name": "recordId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_record",
+              "update_record",
+              "delete_record"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Fields (JSON)",
+        "name": "fields",
+        "placeholder": "{\"Name\": \"Ada\", \"Email\": \"ada@example.com\"}",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_record",
+              "update_record"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Filter Formula",
+        "name": "filterByFormula",
+        "placeholder": "{Status} = 'Active'",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_records"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Sort",
+        "name": "sort",
+        "placeholder": "CreatedAt",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_records"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Sort Direction",
+        "name": "sortDirection",
+        "type": "dropdown",
+        "value": "asc",
+        "options": [
+          {
+            "label": "Ascending",
+            "value": "asc"
+          },
+          {
+            "label": "Descending",
+            "value": "desc"
+          }
+        ],
+        "default": "asc",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_records"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Max Records",
+        "name": "maxRecords",
+        "placeholder": "100",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_records"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "airtable"
+  },
+  {
+    "name": "Array Transform",
+    "task": "action.array_transform",
+    "description": "Map, filter, sort, flatten, deduplicate, first, last, slice, reverse arrays",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Input Array",
+        "name": "input_array",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "map",
+        "options": [
+          {
+            "label": "Map",
+            "value": "map"
+          },
+          {
+            "label": "Filter",
+            "value": "filter"
+          },
+          {
+            "label": "Sort",
+            "value": "sort"
+          },
+          {
+            "label": "Flatten",
+            "value": "flatten"
+          },
+          {
+            "label": "Deduplicate",
+            "value": "deduplicate"
+          },
+          {
+            "label": "First",
+            "value": "first"
+          },
+          {
+            "label": "Last",
+            "value": "last"
+          },
+          {
+            "label": "Slice",
+            "value": "slice"
+          },
+          {
+            "label": "Reverse",
+            "value": "reverse"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Expression",
+        "name": "expression",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "map",
+              "filter"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Sort Direction",
+        "name": "sort_direction",
+        "type": "dropdown",
+        "value": "asc",
+        "options": [
+          {
+            "label": "Ascending",
+            "value": "asc"
+          },
+          {
+            "label": "Descending",
+            "value": "desc"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "sort"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "type": "number",
+        "value": "1",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "first",
+              "last",
+              "slice"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Start",
+        "name": "start",
+        "type": "number",
+        "value": "0",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "slice"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Asana",
+    "task": "action.asana",
+    "description": "Project and task management via Asana API",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "list_workspaces",
+        "options": [
+          {
+            "label": "List Workspaces",
+            "value": "list_workspaces"
+          },
+          {
+            "label": "List Projects",
+            "value": "list_projects"
+          },
+          {
+            "label": "List Tasks",
+            "value": "list_tasks"
+          },
+          {
+            "label": "Get Task",
+            "value": "get_task"
+          },
+          {
+            "label": "Create Task",
+            "value": "create_task"
+          },
+          {
+            "label": "Update Task",
+            "value": "update_task"
+          },
+          {
+            "label": "Complete Task",
+            "value": "complete_task"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Workspace GID",
+        "name": "workspaceGid",
+        "description": "Workspace GID (required for list_projects, create_task)",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_projects",
+              "create_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Project GID",
+        "name": "projectGid",
+        "description": "Project GID (required for list_tasks, create_task)",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_tasks",
+              "create_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Task GID",
+        "name": "taskGid",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_task",
+              "update_task",
+              "complete_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Task Name",
+        "name": "name",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Notes",
+        "name": "notes",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Due Date",
+        "name": "dueOn",
+        "placeholder": "YYYY-MM-DD",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Completed",
+        "name": "completed",
+        "type": "dropdown",
+        "value": "true",
+        "options": [
+          {
+            "label": "True",
+            "value": "true"
+          },
+          {
+            "label": "False",
+            "value": "false"
+          }
+        ],
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "placeholder": "50",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_workspaces",
+              "list_projects",
+              "list_tasks"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "asana"
+  },
+  {
+    "name": "calcom",
+    "task": "action.calcom",
+    "description": "Create, cancel, reschedule, and list bookings via Cal.com",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_booking",
+        "options": [
+          {
+            "label": "Create Booking",
+            "value": "create_booking"
+          },
+          {
+            "label": "Cancel Booking",
+            "value": "cancel_booking"
+          },
+          {
+            "label": "Reschedule Booking",
+            "value": "reschedule_booking"
+          },
+          {
+            "label": "List Bookings",
+            "value": "list_bookings"
+          },
+          {
+            "label": "List Event Types",
+            "value": "list_event_types"
+          },
+          {
+            "label": "Get Availability Slots",
+            "value": "get_availability_slots"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Event Type ID",
+        "name": "eventTypeId",
+        "type": "number",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_booking",
+              "get_availability_slots"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Start Time",
+        "name": "startTime",
+        "type": "date-time",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_booking",
+              "reschedule_booking"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Attendee Name",
+        "name": "attendeeName",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_booking"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Attendee Email",
+        "name": "attendeeEmail",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_booking"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Booking UID",
+        "name": "bookingUid",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "cancel_booking",
+              "reschedule_booking"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Reason",
+        "name": "reason",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "cancel_booking"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Status Filter",
+        "name": "status",
+        "type": "dropdown",
+        "value": "upcoming",
+        "options": [
+          {
+            "label": "Upcoming",
+            "value": "upcoming"
+          },
+          {
+            "label": "Past",
+            "value": "past"
+          },
+          {
+            "label": "Cancelled",
+            "value": "cancelled"
+          }
+        ],
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_bookings"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "type": "number",
+        "value": "10",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_bookings"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Start Date",
+        "name": "startDate",
+        "type": "date",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_availability_slots"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "End Date",
+        "name": "endDate",
+        "type": "date",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_availability_slots"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Timezone",
+        "name": "timezone",
+        "type": "input",
+        "value": "UTC",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_availability_slots"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "calcom"
+  },
+  {
+    "name": "ClickUp",
+    "task": "action.clickup",
+    "description": "Create, update, get tasks and add comments in ClickUp",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_task",
+        "options": [
+          {
+            "label": "Create Task",
+            "value": "create_task"
+          },
+          {
+            "label": "Update Task",
+            "value": "update_task"
+          },
+          {
+            "label": "Get Task",
+            "value": "get_task"
+          },
+          {
+            "label": "List Tasks",
+            "value": "list_tasks"
+          },
+          {
+            "label": "Add Comment",
+            "value": "add_comment"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "List ID",
+        "name": "listId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "list_tasks"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Task ID",
+        "name": "taskId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_task",
+              "get_task",
+              "add_comment"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Task Name",
+        "name": "name",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Status",
+        "name": "status",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Priority",
+        "name": "priority",
+        "description": "1=Urgent, 2=High, 3=Normal, 4=Low",
+        "type": "number",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Comment",
+        "name": "commentText",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add_comment"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_tasks"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "clickup"
+  },
+  {
+    "name": "conditional node",
+    "task": "action.condition",
+    "description": "run something based on condition",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Left Value",
+        "name": "left_operand",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Operator",
+        "name": "operator",
+        "type": "dropdown",
+        "value": "eq",
+        "options": [
+          {
+            "label": "Equals",
+            "value": "eq"
+          },
+          {
+            "label": "Not Equals",
+            "value": "neq"
+          },
+          {
+            "label": "Greater Than",
+            "value": "gt"
+          },
+          {
+            "label": "Less Than",
+            "value": "lt"
+          },
+          {
+            "label": "Greater Than or Equal",
+            "value": "gte"
+          },
+          {
+            "label": "Less Than or Equal",
+            "value": "lte"
+          },
+          {
+            "label": "Contains",
+            "value": "con"
+          },
+          {
+            "label": "Is Empty",
+            "value": "emt"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Right Value",
+        "name": "right_operand",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operator",
+            "values": [
+              "eq",
+              "neq",
+              "gt",
+              "lt",
+              "gte",
+              "lte",
+              "con"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "true",
+        "label": "True"
+      },
+      {
+        "name": "false",
+        "label": "False"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "CSV",
+    "task": "action.csv",
+    "description": "Parse CSV into rows or generate CSV from JSON records.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "parse",
+        "options": [
+          {
+            "label": "Parse CSV",
+            "value": "parse"
+          },
+          {
+            "label": "Generate CSV",
+            "value": "generate"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Input Data",
+        "name": "input_data",
+        "description": "Parse accepts CSV text and returns { rows, count }; values stay as text. Generate accepts a JSON array of objects (or an expression returning one) and returns { csv, count }. Maximum input/output: 1 MB; maximum rows: 10,000.",
+        "placeholder": "name,email\nAda,ada@example.com",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Delimiter",
+        "name": "delimiter",
+        "type": "dropdown",
+        "value": ",",
+        "options": [
+          {
+            "label": "Comma",
+            "value": ","
+          },
+          {
+            "label": "Semicolon",
+            "value": ";"
+          },
+          {
+            "label": "Tab",
+            "value": "\t"
+          },
+          {
+            "label": "Pipe",
+            "value": "|"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Header Row",
+        "name": "header",
+        "description": "Parse: use the first row as object keys; turn off to return arrays. Generate: include column names as the first row.",
+        "type": "boolean",
+        "value": true,
+        "required": false
+      },
+      {
+        "label": "Escape Formulas",
+        "name": "escape_formulas",
+        "description": "Prefixes spreadsheet formulas with an apostrophe.",
+        "type": "boolean",
+        "value": true,
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "generate"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ]
+  },
+  {
+    "name": "Date/Time",
+    "task": "action.date_time",
+    "description": "Perform date and time operations",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "",
+        "options": [
+          {
+            "label": "Now",
+            "value": "now"
+          },
+          {
+            "label": "Format",
+            "value": "format"
+          },
+          {
+            "label": "Parse",
+            "value": "parse"
+          },
+          {
+            "label": "Add",
+            "value": "add"
+          },
+          {
+            "label": "Subtract",
+            "value": "subtract"
+          },
+          {
+            "label": "Extract",
+            "value": "extract"
+          },
+          {
+            "label": "Diff",
+            "value": "diff"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Input Date",
+        "name": "input_date",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "format",
+              "parse",
+              "add",
+              "subtract",
+              "extract",
+              "diff"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Format",
+        "name": "format",
+        "placeholder": "yyyy-MM-dd HH:mm:ss",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "format"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Output Format",
+        "name": "output_format",
+        "type": "dropdown",
+        "value": "iso",
+        "options": [
+          {
+            "label": "ISO 8601",
+            "value": "iso"
+          },
+          {
+            "label": "Unix (ms)",
+            "value": "unix_ms"
+          },
+          {
+            "label": "UTC String",
+            "value": "utc"
+          },
+          {
+            "label": "Date Only",
+            "value": "date_only"
+          },
+          {
+            "label": "Time Only",
+            "value": "time_only"
+          },
+          {
+            "label": "Locale Date",
+            "value": "locale_date"
+          },
+          {
+            "label": "Locale DateTime",
+            "value": "locale_datetime"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "now",
+              "parse"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Amount",
+        "name": "amount",
+        "type": "number",
+        "value": 0,
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add",
+              "subtract"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Unit",
+        "name": "unit",
+        "type": "dropdown",
+        "value": "days",
+        "options": [
+          {
+            "label": "Seconds",
+            "value": "seconds"
+          },
+          {
+            "label": "Minutes",
+            "value": "minutes"
+          },
+          {
+            "label": "Hours",
+            "value": "hours"
+          },
+          {
+            "label": "Days",
+            "value": "days"
+          },
+          {
+            "label": "Weeks",
+            "value": "weeks"
+          },
+          {
+            "label": "Months",
+            "value": "months"
+          },
+          {
+            "label": "Years",
+            "value": "years"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add",
+              "subtract",
+              "diff"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Part",
+        "name": "part",
+        "type": "dropdown",
+        "value": "day",
+        "options": [
+          {
+            "label": "Year",
+            "value": "year"
+          },
+          {
+            "label": "Month",
+            "value": "month"
+          },
+          {
+            "label": "Day",
+            "value": "day"
+          },
+          {
+            "label": "Hour",
+            "value": "hour"
+          },
+          {
+            "label": "Minute",
+            "value": "minute"
+          },
+          {
+            "label": "Second",
+            "value": "second"
+          },
+          {
+            "label": "Weekday",
+            "value": "weekday"
+          },
+          {
+            "label": "Timestamp (ms)",
+            "value": "timestamp"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "extract"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "End Date",
+        "name": "end_date",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "diff"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ]
+  },
+  {
+    "name": "Discord",
+    "task": "action.discord",
+    "description": "Send webhook messages or direct messages with your Discord bot.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "send_webhook",
+        "options": [
+          {
+            "label": "Send Webhook Message",
+            "value": "send_webhook"
+          },
+          {
+            "label": "Send DM",
+            "value": "send_dm"
+          }
+        ],
+        "default": "send_webhook",
+        "required": true
+      },
+      {
+        "label": "webhook URL",
+        "name": "webhookUrl",
+        "placeholder": "https://discord.com/api/webhooks/...",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_webhook"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "User ID",
+        "name": "userId",
+        "placeholder": "Discord user ID",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_dm"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "message",
+        "name": "message",
+        "placeholder": "Your message",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "bot name",
+        "name": "botName",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_webhook"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "credentialProvider": "discord"
+  },
+  {
+    "name": "Filter",
+    "task": "action.filter",
+    "description": "Remove nulls, empty values, pick/omit keys, or filter arrays by condition",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Input Data",
+        "name": "input_data",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "remove_nulls",
+        "options": [
+          {
+            "label": "Remove Nulls",
+            "value": "remove_nulls"
+          },
+          {
+            "label": "Remove Empty",
+            "value": "remove_empty"
+          },
+          {
+            "label": "Pick Keys",
+            "value": "pick_keys"
+          },
+          {
+            "label": "Omit Keys",
+            "value": "omit_keys"
+          },
+          {
+            "label": "Filter Array",
+            "value": "filter_array"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Keys",
+        "name": "keys",
+        "type": "array",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "pick_keys",
+              "omit_keys"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Condition",
+        "name": "condition",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "filter_array"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Firebase",
+    "task": "action.firebase",
+    "description": "Interact with Firebase Realtime Database",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "read_data",
+        "options": [
+          {
+            "label": "Read Data",
+            "value": "read_data"
+          },
+          {
+            "label": "Write Data",
+            "value": "write_data"
+          },
+          {
+            "label": "Push Data",
+            "value": "push_data"
+          },
+          {
+            "label": "Update Data",
+            "value": "update_data"
+          },
+          {
+            "label": "Delete Data",
+            "value": "delete_data"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Path",
+        "name": "path",
+        "description": "Firebase Realtime Database path (e.g., /users/123)",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Data",
+        "name": "data",
+        "description": "JSON data to write/update (not needed for read/delete)",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "write_data",
+              "push_data",
+              "update_data"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "firebase"
+  },
+  {
+    "name": "GitHub",
+    "task": "action.github",
+    "description": "Interact with GitHub Repositories, Issues, and Pull Requests",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "get_repository",
+        "options": [
+          {
+            "label": "Get Repository",
+            "value": "get_repository",
+            "groupLabel": "repository"
+          },
+          {
+            "label": "List User Repos",
+            "value": "list_repos",
+            "groupLabel": "repository"
+          },
+          {
+            "label": "List Issues",
+            "value": "list_issues",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Get Issue",
+            "value": "get_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Create Issue",
+            "value": "create_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Update Issue",
+            "value": "update_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "List Pull Requests",
+            "value": "list_prs",
+            "groupLabel": "pull request"
+          },
+          {
+            "label": "Get Pull Request",
+            "value": "get_pr",
+            "groupLabel": "pull request"
+          }
+        ],
+        "default": "get_repository",
+        "required": true
+      },
+      {
+        "label": "Owner",
+        "name": "owner",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_repository",
+              "list_issues",
+              "get_issue",
+              "create_issue",
+              "update_issue",
+              "list_prs",
+              "get_pr"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Repository",
+        "name": "repo",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_repository",
+              "list_issues",
+              "get_issue",
+              "create_issue",
+              "update_issue",
+              "list_prs",
+              "get_pr"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Type",
+        "name": "type",
+        "type": "dropdown",
+        "value": "all",
+        "options": [
+          {
+            "label": "All",
+            "value": "all"
+          },
+          {
+            "label": "Owner",
+            "value": "owner"
+          },
+          {
+            "label": "Public",
+            "value": "public"
+          },
+          {
+            "label": "Private",
+            "value": "private"
+          }
+        ],
+        "default": "all",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_repos"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Issue Number",
+        "name": "issue_number",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Title",
+        "name": "title",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Body",
+        "name": "body",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "State",
+        "name": "state",
+        "type": "dropdown",
+        "value": "open",
+        "options": [
+          {
+            "label": "Open",
+            "value": "open"
+          },
+          {
+            "label": "Closed",
+            "value": "closed"
+          },
+          {
+            "label": "All",
+            "value": "all"
+          }
+        ],
+        "default": "open",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues",
+              "update_issue",
+              "list_prs"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Labels",
+        "name": "labels",
+        "description": "Comma-separated labels (e.g. bug,enhancement)",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues",
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Assignees",
+        "name": "assignees",
+        "description": "Comma-separated GitHub usernames",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Assignee",
+        "name": "assignee",
+        "description": "Filter by assignee username",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Pull Request Number",
+        "name": "pull_number",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_pr"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Base Branch",
+        "name": "base",
+        "description": "Filter PRs by base branch name",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_prs"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Per Page",
+        "name": "per_page",
+        "type": "number",
+        "value": "30",
+        "default": "30",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues",
+              "list_prs",
+              "list_repos"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "credentialProvider": "github"
+  },
+  {
+    "name": "gmail",
+    "task": "action.gmail",
+    "description": "send an email using gmail",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "",
+        "options": [
+          {
+            "label": "Send Email",
+            "value": "send_email"
+          },
+          {
+            "label": "Create Draft",
+            "value": "create_draft"
+          },
+          {
+            "label": "Send Draft",
+            "value": "send_draft"
+          },
+          {
+            "label": "Search / List Emails",
+            "value": "search_emails"
+          },
+          {
+            "label": "Add Label",
+            "value": "add_label"
+          },
+          {
+            "label": "Remove Label",
+            "value": "remove_label"
+          },
+          {
+            "label": "Mark as Read/Unread",
+            "value": "mark_read_unread"
+          },
+          {
+            "label": "Reply to Email",
+            "value": "reply_to_email"
+          }
+        ],
+        "default": "send_email",
+        "required": true
+      },
+      {
+        "label": "To",
+        "name": "to",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_email",
+              "create_draft",
+              "reply_to_email"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Subject",
+        "name": "subject",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_email",
+              "create_draft",
+              "reply_to_email"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Body",
+        "name": "body",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_email",
+              "create_draft",
+              "reply_to_email"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Draft ID",
+        "name": "draftId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_draft"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Search Query",
+        "name": "query",
+        "description": "e.g. is:unread from:boss@company.com",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "search_emails"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Max Results",
+        "name": "maxResults",
+        "type": "number",
+        "value": "",
+        "default": "10",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "search_emails"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Message ID",
+        "name": "messageId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add_label",
+              "remove_label",
+              "mark_read_unread",
+              "reply_to_email"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Label IDs",
+        "name": "labelIds",
+        "description": "Comma-separated label IDs (e.g. INBOX, SPAM)",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add_label",
+              "remove_label"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Read Status",
+        "name": "readStatus",
+        "type": "dropdown",
+        "value": "",
+        "options": [
+          {
+            "label": "Mark as Read",
+            "value": "read"
+          },
+          {
+            "label": "Mark as Unread",
+            "value": "unread"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "mark_read_unread"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "Google Calendar",
+    "task": "action.google_calendar",
+    "description": "List, create, update, and delete Google Calendar events",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "list_events",
+        "options": [
+          {
+            "label": "List Events",
+            "value": "list_events"
+          },
+          {
+            "label": "Create Event",
+            "value": "create_event"
+          },
+          {
+            "label": "Update Event",
+            "value": "update_event"
+          },
+          {
+            "label": "Delete Event",
+            "value": "delete_event"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Calendar ID",
+        "name": "calendarId",
+        "description": "Leave as 'primary' for your main calendar, or enter a specific calendar ID",
+        "type": "input",
+        "value": "primary",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_events",
+              "create_event",
+              "update_event",
+              "delete_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Time Min",
+        "name": "timeMin",
+        "description": "Start of the time range to search (ISO 8601)",
+        "type": "date-time",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_events"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Time Max",
+        "name": "timeMax",
+        "description": "End of the time range to search (ISO 8601)",
+        "type": "date-time",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_events"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Max Results",
+        "name": "maxResults",
+        "type": "number",
+        "value": "50",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_events"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Query",
+        "name": "query",
+        "description": "Free text search to filter events",
+        "placeholder": "e.g. meeting",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_events"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Event ID",
+        "name": "eventId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_event",
+              "delete_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Summary",
+        "name": "summary",
+        "placeholder": "e.g. Team Standup",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_event",
+              "update_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_event",
+              "update_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Location",
+        "name": "location",
+        "placeholder": "e.g. Conference Room B",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_event",
+              "update_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Start Time",
+        "name": "startTime",
+        "description": "ISO 8601 format (e.g. 2026-05-30T23:00:00)",
+        "type": "date-time",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_event",
+              "update_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "End Time",
+        "name": "endTime",
+        "description": "ISO 8601 format. Leave empty to default to start + 1 hour.",
+        "type": "date-time",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_event",
+              "update_event"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Time Zone",
+        "name": "timeZone",
+        "description": "IANA time zone (e.g. America/New_York, UTC, Asia/Tokyo)",
+        "placeholder": "e.g. America/New_York",
+        "type": "input",
+        "value": "UTC",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_event",
+              "update_event"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "Google Docs",
+    "task": "action.google_docs",
+    "description": "Create, read, append to, or search Google Docs documents",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_document",
+        "options": [
+          {
+            "label": "Create Document",
+            "value": "create_document"
+          },
+          {
+            "label": "Get Document",
+            "value": "get_document"
+          },
+          {
+            "label": "Append Text",
+            "value": "append_text"
+          },
+          {
+            "label": "Replace Text",
+            "value": "replace_text"
+          },
+          {
+            "label": "Delete Document",
+            "value": "delete_document"
+          },
+          {
+            "label": "Search Documents",
+            "value": "search_documents"
+          }
+        ],
+        "default": "create_document",
+        "required": true
+      },
+      {
+        "label": "Document ID",
+        "name": "documentId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_document",
+              "append_text",
+              "replace_text",
+              "delete_document"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Title",
+        "name": "title",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_document"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Text to Append",
+        "name": "text",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "append_text"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Find Text",
+        "name": "findText",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "replace_text"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Replace With",
+        "name": "replaceText",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "replace_text"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Search Query",
+        "name": "query",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "search_documents"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Max Results",
+        "name": "pageSize",
+        "type": "number",
+        "value": 10,
+        "default": "10",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "search_documents"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "google drive",
+    "task": "action.google_drive",
+    "description": "List, get, upload, and delete Google Drive files",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "list_files",
+        "options": [
+          {
+            "label": "List Files",
+            "value": "list_files"
+          },
+          {
+            "label": "Get File",
+            "value": "get_file"
+          },
+          {
+            "label": "Upload File",
+            "value": "upload_file"
+          },
+          {
+            "label": "Update File",
+            "value": "update_file"
+          },
+          {
+            "label": "Delete File",
+            "value": "delete_file"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Search Query",
+        "name": "query",
+        "placeholder": "e.g. name contains \"report\"",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_files"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Page Size",
+        "name": "pageSize",
+        "type": "number",
+        "value": "10",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_files"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "File ID",
+        "name": "fileId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_file",
+              "update_file",
+              "delete_file"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "File Name",
+        "name": "fileName",
+        "placeholder": "my-file.txt",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "upload_file",
+              "update_file"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Parent Folder ID",
+        "name": "parentFolderId",
+        "placeholder": "Optional - root if empty",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "upload_file"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "MIME Type",
+        "name": "mimeType",
+        "placeholder": "text/plain",
+        "type": "input",
+        "value": "text/plain",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "upload_file",
+              "update_file"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "File Content",
+        "name": "fileContent",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "upload_file",
+              "update_file"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "Google Sheets",
+    "task": "action.google_sheets",
+    "description": "Read and write data in Google Sheets",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "get_values",
+        "options": [
+          {
+            "label": "Get Values",
+            "value": "get_values"
+          },
+          {
+            "label": "Update Values",
+            "value": "update_values"
+          },
+          {
+            "label": "Append Values",
+            "value": "append_values"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Spreadsheet ID",
+        "name": "spreadsheetId",
+        "placeholder": "e.g. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_values",
+              "update_values",
+              "append_values"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Range",
+        "name": "range",
+        "description": "A1 notation. For Get/Update: defines the exact cells to read or write (e.g. Sheet1!A1:C10). For Append: identifies the sheet and columns used to detect the last row (e.g. Sheet1!A:C).",
+        "placeholder": "e.g. Sheet1!A1:C10",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_values",
+              "update_values",
+              "append_values"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Values",
+        "name": "values",
+        "description": "Comma-separated values, one row per line",
+        "placeholder": "Name, Age, City\nJohn, 30, NYC\nJane, 25, LA",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_values",
+              "append_values"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Value Input Option",
+        "name": "valueInputOption",
+        "description": "USER_ENTERED: values are parsed as if typed in the sheet (numbers become numeric, formulas like =SUM(A1:A10) evaluate, booleans & dates are recognized). RAW: all values are stored as plain strings.",
+        "type": "dropdown",
+        "value": "USER_ENTERED",
+        "options": [
+          {
+            "label": "User Entered",
+            "value": "USER_ENTERED"
+          },
+          {
+            "label": "Raw",
+            "value": "RAW"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_values",
+              "append_values"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "http request",
+    "task": "action.http",
+    "description": "make http api calls",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "URL",
+        "name": "url",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Method",
+        "name": "method",
+        "type": "dropdown",
+        "value": "GET",
+        "options": [
+          {
+            "label": "GET",
+            "value": "GET"
+          },
+          {
+            "label": "POST",
+            "value": "POST"
+          },
+          {
+            "label": "PUT",
+            "value": "PUT"
+          },
+          {
+            "label": "PATCH",
+            "value": "PATCH"
+          },
+          {
+            "label": "DELETE",
+            "value": "DELETE"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "URL Parameters",
+        "name": "urlParams",
+        "type": "key-value",
+        "value": {},
+        "required": false,
+        "multiValued": true
+      },
+      {
+        "label": "Body",
+        "name": "body",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "method",
+            "values": [
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Headers",
+        "name": "headers",
+        "type": "key-value",
+        "value": {},
+        "required": false,
+        "multiValued": true
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "HubSpot",
+    "task": "action.hubspot",
+    "description": "CRM automation for HubSpot contacts and deals",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_contact",
+        "options": [
+          {
+            "label": "Create Contact",
+            "value": "create_contact"
+          },
+          {
+            "label": "Update Contact",
+            "value": "update_contact"
+          },
+          {
+            "label": "Get Contact",
+            "value": "get_contact"
+          },
+          {
+            "label": "Create Deal",
+            "value": "create_deal"
+          },
+          {
+            "label": "Update Deal",
+            "value": "update_deal"
+          },
+          {
+            "label": "Get Deal",
+            "value": "get_deal"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Contact ID",
+        "name": "contactId",
+        "description": "The HubSpot contact record ID",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_contact",
+              "get_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "First Name",
+        "name": "firstName",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_contact",
+              "update_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Last Name",
+        "name": "lastName",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_contact",
+              "update_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "name": "email",
+        "description": "Contact email address",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_contact",
+              "update_contact",
+              "get_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Phone",
+        "name": "phone",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_contact",
+              "update_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Company",
+        "name": "company",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_contact",
+              "update_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Job Title",
+        "name": "jobTitle",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_contact",
+              "update_contact"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Deal ID",
+        "name": "dealId",
+        "description": "The HubSpot deal record ID",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_deal",
+              "get_deal"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Deal Name",
+        "name": "dealName",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_deal",
+              "update_deal"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Deal Stage",
+        "name": "dealStage",
+        "type": "dropdown",
+        "value": "",
+        "options": [
+          {
+            "label": "Qualified to Buy",
+            "value": "qualifiedtobuy"
+          },
+          {
+            "label": "Decision Maker",
+            "value": "decisionmaker"
+          },
+          {
+            "label": "Contract Sent",
+            "value": "contractsent"
+          },
+          {
+            "label": "Closed Won",
+            "value": "closedwon"
+          },
+          {
+            "label": "Closed Lost",
+            "value": "closedlost"
+          }
+        ],
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_deal",
+              "update_deal"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Amount",
+        "name": "amount",
+        "placeholder": "e.g. 5000",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_deal",
+              "update_deal"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Pipeline",
+        "name": "pipeline",
+        "placeholder": "Pipeline ID (leave blank for default)",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_deal",
+              "update_deal"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "hubspot"
+  },
+  {
+    "name": "Human in the Loop",
+    "task": "action.human_in_the_loop",
+    "description": "Pause a run for review in Flowmation. Approve, edit, or decline from Runs.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Review request",
+        "name": "message",
+        "type": "textarea",
+        "value": "Review this before the workflow continues.",
+        "required": true
+      },
+      {
+        "label": "Content to review",
+        "name": "content",
+        "description": "Use text, JSON, or an expression that references an earlier node.",
+        "type": "textarea",
+        "value": ""
+      },
+      {
+        "label": "Allow edits",
+        "name": "allow_edits",
+        "type": "dropdown",
+        "value": "yes",
+        "options": [
+          {
+            "label": "Yes",
+            "value": "yes"
+          },
+          {
+            "label": "No",
+            "value": "no"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "If declined",
+        "name": "on_decline",
+        "type": "dropdown",
+        "value": "stop",
+        "options": [
+          {
+            "label": "Stop the run",
+            "value": "stop"
+          },
+          {
+            "label": "Follow Declined output",
+            "value": "route"
+          }
+        ],
+        "required": true
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Approved"
+      },
+      {
+        "name": "declined",
+        "label": "Declined"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Jira",
+    "task": "action.jira",
+    "description": "Create, update, search, or transition issues in Jira",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_issue",
+        "options": [
+          {
+            "label": "Create Issue",
+            "value": "create_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Update Issue",
+            "value": "update_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Get Issue",
+            "value": "get_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "List Issues",
+            "value": "list_issues",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Transition Issue",
+            "value": "transition_issue",
+            "groupLabel": "issue"
+          }
+        ],
+        "default": "create_issue",
+        "required": true
+      },
+      {
+        "label": "Project Key",
+        "name": "project_key",
+        "placeholder": "ENG",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "list_issues"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Issue Key",
+        "name": "issue_key",
+        "placeholder": "ENG-123",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_issue",
+              "update_issue",
+              "transition_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Summary",
+        "name": "summary",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Issue Type",
+        "name": "issue_type",
+        "type": "dropdown",
+        "value": "Task",
+        "options": [
+          {
+            "label": "Task",
+            "value": "Task"
+          },
+          {
+            "label": "Story",
+            "value": "Story"
+          },
+          {
+            "label": "Bug",
+            "value": "Bug"
+          },
+          {
+            "label": "Epic",
+            "value": "Epic"
+          },
+          {
+            "label": "Sub-task",
+            "value": "Sub-task"
+          }
+        ],
+        "default": "Task",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Status",
+        "name": "status",
+        "type": "dropdown",
+        "value": "To Do",
+        "options": [
+          {
+            "label": "To Do",
+            "value": "To Do"
+          },
+          {
+            "label": "In Progress",
+            "value": "In Progress"
+          },
+          {
+            "label": "Done",
+            "value": "Done"
+          }
+        ],
+        "default": "To Do",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Priority",
+        "name": "priority",
+        "type": "dropdown",
+        "value": "Medium",
+        "options": [
+          {
+            "label": "Highest",
+            "value": "Highest"
+          },
+          {
+            "label": "High",
+            "value": "High"
+          },
+          {
+            "label": "Medium",
+            "value": "Medium"
+          },
+          {
+            "label": "Low",
+            "value": "Low"
+          },
+          {
+            "label": "Lowest",
+            "value": "Lowest"
+          }
+        ],
+        "default": "Medium",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Assignee",
+        "name": "assignee",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Labels",
+        "name": "labels",
+        "description": "Comma-separated labels",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "JQL Query",
+        "name": "jql",
+        "placeholder": "project = ENG AND status = Open ORDER BY created DESC",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Max Results",
+        "name": "max_results",
+        "type": "number",
+        "value": 50,
+        "default": "50",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Transition ID",
+        "name": "transition_id",
+        "placeholder": "31",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "transition_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Comment",
+        "name": "comment",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "transition_issue"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "jira"
+  },
+  {
+    "name": "JSON Transform",
+    "task": "action.json_transform",
+    "description": "Extract, rename, pick, omit keys, flatten or nest JSON data",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Input Data",
+        "name": "input_data",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "",
+        "options": [
+          {
+            "label": "Extract",
+            "value": "extract"
+          },
+          {
+            "label": "Rename Keys",
+            "value": "rename_keys"
+          },
+          {
+            "label": "Pick Keys",
+            "value": "pick_keys"
+          },
+          {
+            "label": "Omit Keys",
+            "value": "omit_keys"
+          },
+          {
+            "label": "Flatten",
+            "value": "flatten"
+          },
+          {
+            "label": "Nest",
+            "value": "nest"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Extract Path",
+        "name": "extract_path",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "extract"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Keys Mapping",
+        "name": "keys_mapping",
+        "type": "key-value",
+        "value": {},
+        "required": true,
+        "multiValued": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "rename_keys"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Keys",
+        "name": "keys",
+        "type": "array",
+        "value": [],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "pick_keys",
+              "omit_keys"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Delimiter",
+        "name": "delimiter",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "flatten"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Linear",
+    "task": "action.linear",
+    "description": "Create, update, search, or list issues in Linear",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_issue",
+        "options": [
+          {
+            "label": "Create Issue",
+            "value": "create_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Update Issue",
+            "value": "update_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "Get Issue",
+            "value": "get_issue",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "List Issues",
+            "value": "list_issues",
+            "groupLabel": "issue"
+          },
+          {
+            "label": "List Teams",
+            "value": "list_teams",
+            "groupLabel": "team"
+          }
+        ],
+        "default": "create_issue",
+        "required": true
+      },
+      {
+        "label": "Team ID",
+        "name": "team_id",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "list_issues"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Issue ID",
+        "name": "issue_id",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Title",
+        "name": "title",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Priority",
+        "name": "priority",
+        "type": "dropdown",
+        "value": "3",
+        "options": [
+          {
+            "label": "No Priority",
+            "value": "0"
+          },
+          {
+            "label": "Urgent",
+            "value": "1"
+          },
+          {
+            "label": "High",
+            "value": "2"
+          },
+          {
+            "label": "Medium",
+            "value": "3"
+          },
+          {
+            "label": "Low",
+            "value": "4"
+          }
+        ],
+        "default": "3",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Assignee ID",
+        "name": "assignee_id",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "State ID",
+        "name": "state_id",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Labels",
+        "name": "labels",
+        "description": "Comma-separated label IDs",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Filter",
+        "name": "filter",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "type": "number",
+        "value": 50,
+        "default": "50",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "linear"
+  },
+  {
+    "name": "Loop",
+    "task": "action.loop",
+    "description": "Iterate over items in an array or single value. Connect the last node in the loop branch back to this node to continue iterations.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Field",
+        "name": "field",
+        "type": "input",
+        "value": "",
+        "required": true
+      }
+    ],
+    "settings": {
+      "hasExpressions": true,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "loop",
+        "label": "Loop"
+      },
+      {
+        "name": "done",
+        "label": "Done"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ]
+  },
+  {
+    "name": "Mailchimp",
+    "task": "action.mailchimp",
+    "description": "Manage subscribers, campaigns, and lists in Mailchimp",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Resource",
+        "name": "resource",
+        "type": "dropdown",
+        "value": "member",
+        "options": [
+          {
+            "label": "Member",
+            "value": "member"
+          },
+          {
+            "label": "Campaign",
+            "value": "campaign"
+          },
+          {
+            "label": "List",
+            "value": "list"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "get",
+        "options": [
+          {
+            "label": "Create",
+            "value": "create"
+          },
+          {
+            "label": "Get",
+            "value": "get"
+          },
+          {
+            "label": "Get Many",
+            "value": "getAll"
+          },
+          {
+            "label": "Update",
+            "value": "update"
+          },
+          {
+            "label": "Delete",
+            "value": "delete"
+          },
+          {
+            "label": "Send Campaign",
+            "value": "send"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "List",
+        "name": "listId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "member",
+              "list"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Email",
+        "name": "email",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "member"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Status",
+        "name": "status",
+        "type": "dropdown",
+        "value": "subscribed",
+        "options": [
+          {
+            "label": "Subscribed",
+            "value": "subscribed"
+          },
+          {
+            "label": "Unsubscribed",
+            "value": "unsubscribed"
+          },
+          {
+            "label": "Cleaned",
+            "value": "cleaned"
+          },
+          {
+            "label": "Pending",
+            "value": "pending"
+          },
+          {
+            "label": "Transactional",
+            "value": "transactional"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "member"
+            ]
+          },
+          {
+            "parameter": "operation",
+            "values": [
+              "create"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Merge Fields (JSON)",
+        "name": "mergeFields",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "member"
+            ]
+          },
+          {
+            "parameter": "operation",
+            "values": [
+              "create",
+              "update"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Tags (comma-separated)",
+        "name": "tags",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "member"
+            ]
+          },
+          {
+            "parameter": "operation",
+            "values": [
+              "create"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Campaign ID",
+        "name": "campaignId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "campaign"
+            ]
+          },
+          {
+            "parameter": "operation",
+            "values": [
+              "get",
+              "send",
+              "delete"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "resource",
+            "values": [
+              "member",
+              "campaign",
+              "list"
+            ]
+          },
+          {
+            "parameter": "operation",
+            "values": [
+              "getAll"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "mailchimp"
+  },
+  {
+    "name": "merge data",
+    "task": "action.merge",
+    "description": "combine multiple data inputs into one",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "merge mode",
+        "name": "mode",
+        "type": "dropdown",
+        "value": "append",
+        "options": [
+          {
+            "label": "append",
+            "value": "append"
+          },
+          {
+            "label": "combine",
+            "value": "combine"
+          }
+        ],
+        "default": "append",
+        "required": true
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "MongoDB",
+    "task": "action.mongodb",
+    "description": "Query and modify MongoDB databases",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "find",
+        "options": [
+          {
+            "label": "Find",
+            "value": "find"
+          },
+          {
+            "label": "Find One",
+            "value": "findOne"
+          },
+          {
+            "label": "Insert One",
+            "value": "insertOne"
+          },
+          {
+            "label": "Insert Many",
+            "value": "insertMany"
+          },
+          {
+            "label": "Update One",
+            "value": "updateOne"
+          },
+          {
+            "label": "Update Many",
+            "value": "updateMany"
+          },
+          {
+            "label": "Delete One",
+            "value": "deleteOne"
+          },
+          {
+            "label": "Delete Many",
+            "value": "deleteMany"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Database",
+        "name": "database",
+        "description": "Database name",
+        "placeholder": "mydb",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Collection",
+        "name": "collection",
+        "description": "Collection name",
+        "placeholder": "users",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Filter",
+        "name": "filter",
+        "description": "JSON filter/query for find, update, and delete operations",
+        "placeholder": "{ \"status\": \"active\" }",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "find",
+              "findOne",
+              "updateOne",
+              "updateMany",
+              "deleteOne",
+              "deleteMany"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Document",
+        "name": "document",
+        "description": "JSON document to insert",
+        "placeholder": "{ \"name\": \"John\", \"email\": \"john@example.com\" }",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "insertOne",
+              "insertMany"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Update",
+        "name": "update",
+        "description": "JSON update operations (e.g., { $set: { ... } })",
+        "placeholder": "{ \"$set\": { \"status\": \"inactive\" } }",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "updateOne",
+              "updateMany"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Projection",
+        "name": "projection",
+        "description": "JSON projection to limit returned fields (e.g., { name: 1, _id: 0 })",
+        "placeholder": "{ \"name\": 1, \"email\": 1 }",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "find",
+              "findOne"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "mongodb"
+  },
+  {
+    "name": "Notion",
+    "task": "action.notion",
+    "description": "Create database rows, pages, or append content to existing pages in Notion.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "get_page_content",
+        "options": [
+          {
+            "label": "Get Page Content",
+            "value": "get_page_content"
+          },
+          {
+            "label": "Create Database Row",
+            "value": "create_database_row"
+          },
+          {
+            "label": "Create Page",
+            "value": "create_page"
+          },
+          {
+            "label": "Append to Page",
+            "value": "append_blocks"
+          }
+        ],
+        "default": "get_page_content",
+        "required": true
+      },
+      {
+        "label": "database ID",
+        "name": "databaseId",
+        "description": "",
+        "placeholder": "",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_database_row"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "parent page ID",
+        "name": "parentPageId",
+        "description": "",
+        "placeholder": "",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_page"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "page ID",
+        "name": "pageId",
+        "description": "",
+        "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "append_blocks",
+              "get_page_content"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "title",
+        "name": "title",
+        "placeholder": "",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_database_row",
+              "create_page"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "content",
+        "name": "content",
+        "description": "",
+        "placeholder": "",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_page",
+              "append_blocks"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "properties",
+        "name": "properties",
+        "description": "Additional Notion property values as a JSON object. Must match your database schema. Merged with the title field.",
+        "placeholder": "{\"Status\": {\"select\": {\"name\": \"In Progress\"}}}",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_database_row"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "notion"
+  },
+  {
+    "name": "Number Transform",
+    "task": "action.number_transform",
+    "description": "Perform math operations: add, subtract, multiply, divide, modulo, round, floor, ceil, min, max",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operand A",
+        "name": "operand_a",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "add",
+        "options": [
+          {
+            "label": "Add",
+            "value": "add"
+          },
+          {
+            "label": "Subtract",
+            "value": "subtract"
+          },
+          {
+            "label": "Multiply",
+            "value": "multiply"
+          },
+          {
+            "label": "Divide",
+            "value": "divide"
+          },
+          {
+            "label": "Modulo",
+            "value": "modulo"
+          },
+          {
+            "label": "Round",
+            "value": "round"
+          },
+          {
+            "label": "Floor",
+            "value": "floor"
+          },
+          {
+            "label": "Ceil",
+            "value": "ceil"
+          },
+          {
+            "label": "Min",
+            "value": "min"
+          },
+          {
+            "label": "Max",
+            "value": "max"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Operand B",
+        "name": "operand_b",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add",
+              "subtract",
+              "multiply",
+              "divide",
+              "modulo",
+              "min",
+              "max"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Precision",
+        "name": "precision",
+        "type": "number",
+        "value": "0",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "round"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "PostgreSQL",
+    "task": "action.postgres",
+    "description": "Execute SQL queries against a PostgreSQL database",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Query",
+        "name": "query",
+        "description": "SQL query to execute. Use $1, $2, etc. for parameterized queries.",
+        "placeholder": "SELECT * FROM users WHERE id = $1 AND status = $2",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Parameters",
+        "name": "parameters",
+        "description": "Comma-separated values for $1, $2, etc.",
+        "placeholder": "123, active",
+        "type": "input",
+        "value": "",
+        "required": false
+      }
+    ],
+    "settings": {
+      "hasExpressions": true,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "postgres"
+  },
+  {
+    "name": "razorpay",
+    "task": "action.razorpay",
+    "description": "Create orders, payment links, and manage Razorpay payments",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_order",
+        "options": [
+          {
+            "label": "Create Order",
+            "value": "create_order"
+          },
+          {
+            "label": "Create Payment Link",
+            "value": "create_payment_link"
+          },
+          {
+            "label": "Fetch Payment",
+            "value": "fetch_payment"
+          },
+          {
+            "label": "List Payments",
+            "value": "list_payments"
+          }
+        ],
+        "default": "create_order",
+        "required": true
+      },
+      {
+        "label": "Amount (in paise)",
+        "name": "amount",
+        "description": "Amount in the smallest currency unit (paise for INR)",
+        "placeholder": "e.g. 10000 for ₹100",
+        "type": "number",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_order",
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Currency",
+        "name": "currency",
+        "description": "Three-letter ISO currency code",
+        "type": "dropdown",
+        "value": "INR",
+        "options": [
+          {
+            "label": "INR",
+            "value": "INR"
+          },
+          {
+            "label": "USD",
+            "value": "USD"
+          }
+        ],
+        "default": "INR",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_order",
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Receipt",
+        "name": "receipt",
+        "description": "Unique receipt identifier for the order",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_order"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Customer Name",
+        "name": "customerName",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Customer Email",
+        "name": "customerEmail",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Customer Contact",
+        "name": "customerContact",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Notify via Email",
+        "name": "notifyEmail",
+        "type": "boolean",
+        "value": true,
+        "default": true,
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Notify via SMS",
+        "name": "notifySms",
+        "type": "boolean",
+        "value": false,
+        "default": false,
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_payment_link"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Payment ID",
+        "name": "paymentId",
+        "placeholder": "pay_...",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "fetch_payment"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Count",
+        "name": "count",
+        "description": "Number of payments to fetch (max 100)",
+        "type": "number",
+        "value": "10",
+        "default": "10",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_payments"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Skip",
+        "name": "skip",
+        "description": "Number of payments to skip (for pagination)",
+        "type": "number",
+        "value": "0",
+        "default": "0",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_payments"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "From Date",
+        "name": "fromDate",
+        "description": "Filter payments created after this date",
+        "type": "date",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_payments"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "To Date",
+        "name": "toDate",
+        "description": "Filter payments created before this date",
+        "type": "date",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_payments"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "razorpay"
+  },
+  {
+    "name": "Redis",
+    "task": "action.redis",
+    "description": "Store and retrieve data from Redis",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "get",
+        "options": [
+          {
+            "label": "Get",
+            "value": "get"
+          },
+          {
+            "label": "Set",
+            "value": "set"
+          },
+          {
+            "label": "Delete",
+            "value": "delete"
+          },
+          {
+            "label": "Keys",
+            "value": "keys"
+          },
+          {
+            "label": "Increment",
+            "value": "incr"
+          },
+          {
+            "label": "Info",
+            "value": "info"
+          },
+          {
+            "label": "Push",
+            "value": "push"
+          },
+          {
+            "label": "Pop",
+            "value": "pop"
+          },
+          {
+            "label": "List Length",
+            "value": "llen"
+          },
+          {
+            "label": "Publish",
+            "value": "publish"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Key",
+        "name": "key",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get",
+              "set",
+              "delete",
+              "incr",
+              "push",
+              "pop",
+              "llen"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Value",
+        "name": "value",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "set",
+              "push"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Key Type",
+        "name": "keyType",
+        "type": "dropdown",
+        "value": "automatic",
+        "options": [
+          {
+            "label": "Automatic",
+            "value": "automatic"
+          },
+          {
+            "label": "String",
+            "value": "string"
+          },
+          {
+            "label": "Hash",
+            "value": "hash"
+          },
+          {
+            "label": "List",
+            "value": "list"
+          },
+          {
+            "label": "Set",
+            "value": "sets"
+          }
+        ],
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get",
+              "set"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Key Pattern",
+        "name": "pattern",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "keys"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Channel",
+        "name": "channel",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "publish"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Data",
+        "name": "data",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "publish"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "End of List",
+        "name": "tail",
+        "type": "boolean",
+        "value": "false",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "push",
+              "pop"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Expire",
+        "name": "expire",
+        "type": "boolean",
+        "value": "false",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "set",
+              "incr"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "TTL (seconds)",
+        "name": "ttl",
+        "type": "number",
+        "value": "60",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "set",
+              "incr"
+            ]
+          },
+          {
+            "parameter": "expire",
+            "values": [
+              "true"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Get Values",
+        "name": "getValues",
+        "type": "boolean",
+        "value": "true",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "keys"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "redis"
+  },
+  {
+    "name": "Run Workflow",
+    "task": "action.run_workflow",
+    "description": "Start a published workflow at its Called by Workflow trigger.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Workflow and trigger",
+        "name": "target",
+        "description": "Publish a workflow with a Called by Workflow trigger to make it available here.",
+        "placeholder": "Select a workflow trigger",
+        "type": "dropdown",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "JSON input",
+        "name": "input",
+        "description": "Enter JSON or use an expression to pass data to the called workflow.",
+        "type": "textarea",
+        "value": ""
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Sentry",
+    "task": "action.sentry",
+    "description": "Manage Sentry issues, projects, and releases",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "list_issues",
+        "options": [
+          {
+            "label": "List Issues",
+            "value": "list_issues"
+          },
+          {
+            "label": "Get Issue",
+            "value": "get_issue"
+          },
+          {
+            "label": "Update Issue",
+            "value": "update_issue"
+          },
+          {
+            "label": "List Projects",
+            "value": "list_projects"
+          },
+          {
+            "label": "List Releases",
+            "value": "list_releases"
+          },
+          {
+            "label": "Create Release",
+            "value": "create_release"
+          }
+        ],
+        "default": "list_issues",
+        "required": true
+      },
+      {
+        "label": "Organization Slug",
+        "name": "orgSlug",
+        "placeholder": "my-organization",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Issue ID",
+        "name": "issueId",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_issue",
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Status",
+        "name": "status",
+        "type": "dropdown",
+        "value": "resolved",
+        "options": [
+          {
+            "label": "Resolved",
+            "value": "resolved"
+          },
+          {
+            "label": "Unresolved",
+            "value": "unresolved"
+          },
+          {
+            "label": "Ignored",
+            "value": "ignored"
+          }
+        ],
+        "default": "resolved",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "update_issue"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Release Version",
+        "name": "version",
+        "placeholder": "my-app@1.0.0",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_release"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Projects",
+        "name": "projects",
+        "placeholder": "frontend,backend",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_release"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "placeholder": "25",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_issues",
+              "list_projects",
+              "list_releases"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "sentry"
+  },
+  {
+    "name": "set variable",
+    "task": "action.set_variable",
+    "description": "store a value in a variable for later use",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Variable Name",
+        "name": "variable_name",
+        "type": "input",
+        "value": null,
+        "required": true
+      },
+      {
+        "label": "Value",
+        "name": "value",
+        "type": "input",
+        "value": null,
+        "required": true
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ]
+  },
+  {
+    "name": "slack",
+    "task": "action.slack",
+    "description": "Send messages to Slack channels",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "",
+        "options": [
+          {
+            "label": "Send Message",
+            "value": "send_message"
+          },
+          {
+            "label": "Invite to Channel",
+            "value": "invite_to_channel"
+          }
+        ],
+        "default": "send_message",
+        "required": true
+      },
+      {
+        "label": "Channel",
+        "name": "channel",
+        "description": "Channel ID or #name",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_message",
+              "invite_to_channel"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Message",
+        "name": "text",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_message"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "User IDs",
+        "name": "users",
+        "description": "Comma-separated Slack user IDs to invite",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "invite_to_channel"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "slack"
+  },
+  {
+    "name": "Supabase",
+    "task": "action.supabase",
+    "description": "Query, insert, update, delete data and invoke Edge Functions in Supabase",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "query_rows",
+        "options": [
+          {
+            "label": "Query Rows",
+            "value": "query_rows"
+          },
+          {
+            "label": "Insert Rows",
+            "value": "insert_rows"
+          },
+          {
+            "label": "Update Rows",
+            "value": "update_rows"
+          },
+          {
+            "label": "Delete Rows",
+            "value": "delete_rows"
+          },
+          {
+            "label": "Upsert Rows",
+            "value": "upsert_rows"
+          },
+          {
+            "label": "Invoke Function",
+            "value": "invoke_function"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Table Name",
+        "name": "table",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "query_rows",
+              "insert_rows",
+              "update_rows",
+              "delete_rows",
+              "upsert_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Select Columns",
+        "name": "selectColumns",
+        "type": "input",
+        "value": "*",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "query_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Filter",
+        "name": "filter",
+        "placeholder": "e.g. id=eq.1 or status=eq.active",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "query_rows",
+              "update_rows",
+              "delete_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Data",
+        "name": "data",
+        "placeholder": "{\"column\": \"value\"}",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "insert_rows",
+              "update_rows",
+              "upsert_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Order By",
+        "name": "orderBy",
+        "placeholder": "e.g. created_at.desc",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "query_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "query_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Offset",
+        "name": "offset",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "query_rows"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Function Name",
+        "name": "functionName",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "invoke_function"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Function Body",
+        "name": "functionBody",
+        "placeholder": "{\"key\": \"value\"}",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "invoke_function"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "supabase"
+  },
+  {
+    "name": "Switch",
+    "task": "action.switch",
+    "description": "Route a value to the first matching case or the fallback.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Value to match",
+        "name": "input",
+        "description": "Enter text or use an expression from a previous node. Matching is case-sensitive.",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Cases",
+        "name": "cases",
+        "type": "array",
+        "value": []
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "fallback",
+        "label": "Fallback"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Telegram",
+    "task": "action.telegram",
+    "description": "Send messages, photos, and documents via Telegram Bot API",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "send_message",
+        "options": [
+          {
+            "label": "Send Message",
+            "value": "send_message"
+          },
+          {
+            "label": "Send Photo",
+            "value": "send_photo"
+          },
+          {
+            "label": "Send Document",
+            "value": "send_document"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Chat ID",
+        "name": "chatId",
+        "type": "input",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Message Text",
+        "name": "text",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_message"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Parse Mode",
+        "name": "parseMode",
+        "type": "dropdown",
+        "value": "none",
+        "options": [
+          {
+            "label": "None",
+            "value": "none"
+          },
+          {
+            "label": "Markdown",
+            "value": "Markdown"
+          },
+          {
+            "label": "HTML",
+            "value": "HTML"
+          }
+        ],
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_message"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Photo URL",
+        "name": "photo",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_photo"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Caption",
+        "name": "caption",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_photo",
+              "send_document"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Document URL",
+        "name": "document",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_document"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "telegram"
+  },
+  {
+    "name": "Text Transform",
+    "task": "action.text_transform",
+    "description": "Transform text with uppercase, lowercase, trim, replace, substring, concat, split, template, length",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Input Text",
+        "name": "input_text",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "uppercase",
+        "options": [
+          {
+            "label": "Uppercase",
+            "value": "uppercase"
+          },
+          {
+            "label": "Lowercase",
+            "value": "lowercase"
+          },
+          {
+            "label": "Trim",
+            "value": "trim"
+          },
+          {
+            "label": "Replace",
+            "value": "replace"
+          },
+          {
+            "label": "Substring",
+            "value": "substring"
+          },
+          {
+            "label": "Concat",
+            "value": "concat"
+          },
+          {
+            "label": "Split",
+            "value": "split"
+          },
+          {
+            "label": "Template",
+            "value": "template"
+          },
+          {
+            "label": "Length",
+            "value": "length"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Value",
+        "name": "value",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "replace",
+              "split",
+              "concat"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Replacement",
+        "name": "replacement",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "replace"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Start",
+        "name": "start",
+        "type": "number",
+        "value": "0",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "substring"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "End",
+        "name": "end",
+        "type": "number",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "substring"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Delimiter",
+        "name": "delimiter",
+        "type": "input",
+        "value": ",",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "split"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Template",
+        "name": "template",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "template"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "Todoist",
+    "task": "action.todoist",
+    "description": "Create, manage, and complete tasks in Todoist",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_task",
+        "options": [
+          {
+            "label": "Create Task",
+            "value": "create_task"
+          },
+          {
+            "label": "Get Task",
+            "value": "get_task"
+          },
+          {
+            "label": "Update Task",
+            "value": "update_task"
+          },
+          {
+            "label": "Complete Task",
+            "value": "complete_task"
+          },
+          {
+            "label": "Delete Task",
+            "value": "delete_task"
+          },
+          {
+            "label": "List Projects",
+            "value": "list_projects"
+          }
+        ],
+        "default": "create_task",
+        "required": true
+      },
+      {
+        "label": "Content",
+        "name": "content",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Task ID",
+        "name": "task_id",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_task",
+              "update_task",
+              "complete_task",
+              "delete_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Project ID",
+        "name": "project_id",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "type": "textarea",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Priority",
+        "name": "priority",
+        "description": "1 (normal) to 4 (urgent)",
+        "type": "number",
+        "value": 1,
+        "default": "1",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Due Date",
+        "name": "due_string",
+        "placeholder": "tomorrow 9am",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Labels",
+        "name": "labels",
+        "description": "Comma-separated labels",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_task",
+              "update_task"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "todoist"
+  },
+  {
+    "name": "Trello",
+    "task": "action.trello",
+    "description": "Manage boards and cards",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "create_card",
+        "options": [
+          {
+            "label": "Create Card",
+            "value": "create_card"
+          },
+          {
+            "label": "Get Card",
+            "value": "get_card"
+          },
+          {
+            "label": "Update Card",
+            "value": "update_card"
+          },
+          {
+            "label": "Add Comment",
+            "value": "add_comment"
+          },
+          {
+            "label": "Create Board",
+            "value": "create_board"
+          },
+          {
+            "label": "Get Board",
+            "value": "get_board"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Card ID",
+        "name": "cardId",
+        "description": "The ID of the card",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_card",
+              "update_card",
+              "add_comment"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "List ID",
+        "name": "listId",
+        "description": "The ID of the list to add the card to",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_card"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Board ID",
+        "name": "boardId",
+        "description": "The ID of the board",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_board"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Name",
+        "name": "name",
+        "description": "The name of the card or board",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_card",
+              "create_board"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Description",
+        "name": "description",
+        "placeholder": "Enter description",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "create_card",
+              "update_card",
+              "create_board"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Comment Text",
+        "name": "commentText",
+        "placeholder": "Enter comment text",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "add_comment"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "credentialProvider": "trello"
+  },
+  {
+    "name": "Twilio",
+    "task": "action.twilio",
+    "description": "Send SMS/WhatsApp messages, make calls, or list messages via Twilio",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "send_sms",
+        "options": [
+          {
+            "label": "Send SMS",
+            "value": "send_sms"
+          },
+          {
+            "label": "Send WhatsApp",
+            "value": "send_whatsapp"
+          },
+          {
+            "label": "Get Message",
+            "value": "get_message"
+          },
+          {
+            "label": "List Messages",
+            "value": "list_messages"
+          },
+          {
+            "label": "Make Call",
+            "value": "make_call"
+          }
+        ],
+        "default": "send_sms",
+        "required": true
+      },
+      {
+        "label": "To",
+        "name": "to",
+        "placeholder": "+15551234567",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_sms",
+              "send_whatsapp",
+              "make_call"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "From",
+        "name": "from",
+        "placeholder": "+15559876543",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_sms",
+              "send_whatsapp",
+              "make_call"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Message Body",
+        "name": "body",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "send_sms",
+              "send_whatsapp"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Message SID",
+        "name": "messageSid",
+        "type": "input",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "get_message"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "TwiML",
+        "name": "twiml",
+        "placeholder": "<Response><Say>Hello</Say></Response>",
+        "type": "textarea",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "make_call"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Max Records",
+        "name": "maxRecords",
+        "placeholder": "20",
+        "type": "input",
+        "value": "",
+        "required": false,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "list_messages"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "twilio"
+  },
+  {
+    "name": "wait",
+    "task": "action.wait",
+    "description": "pause workflow execution for a specified time",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Start on",
+        "name": "start",
+        "type": "dropdown",
+        "value": "time_period",
+        "options": [
+          {
+            "label": "after time period",
+            "value": "time_period"
+          },
+          {
+            "label": "on specific date & time",
+            "value": "date_time"
+          }
+        ],
+        "default": "time_period",
+        "required": true
+      },
+      {
+        "label": "Wait time",
+        "name": "wait_time_period",
+        "type": "number",
+        "value": "10",
+        "default": "10",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "start",
+            "values": [
+              "time_period"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "time unit",
+        "name": "time_unit",
+        "type": "dropdown",
+        "value": "seconds",
+        "options": [
+          {
+            "label": "Seconds",
+            "value": "seconds"
+          },
+          {
+            "label": "Minutes",
+            "value": "minutes"
+          },
+          {
+            "label": "Hours",
+            "value": "hours"
+          },
+          {
+            "label": "Days",
+            "value": "days"
+          }
+        ],
+        "default": "seconds",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "start",
+            "values": [
+              "time_period"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "At specific time",
+        "name": "date_time",
+        "type": "date-time",
+        "value": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "start",
+            "values": [
+              "date_time"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ]
+  },
+  {
+    "name": "XML",
+    "task": "action.xml",
+    "description": "Parse XML into JSON or generate XML from JSON data.",
+    "type": "action",
+    "parameters": [
+      {
+        "label": "Operation",
+        "name": "operation",
+        "type": "dropdown",
+        "value": "parse",
+        "options": [
+          {
+            "label": "Parse XML",
+            "value": "parse"
+          },
+          {
+            "label": "Generate XML",
+            "value": "generate"
+          }
+        ],
+        "required": true
+      },
+      {
+        "label": "Input Data",
+        "name": "input_data",
+        "description": "Parse XML text into { data }; element and attribute values stay as strings, repeated elements become arrays, attributes use @_ and text with attributes uses #text. Generate accepts a JSON object or array (including expressions) and returns { xml }. Limits: 1 MB input/output, 64 nested levels, 10,000 values/elements. DTDs and custom entities are not supported.",
+        "placeholder": "<customer id=\"007\"><name>Ada</name></customer>",
+        "type": "textarea",
+        "value": "",
+        "required": true
+      },
+      {
+        "label": "Root Element",
+        "name": "root_name",
+        "description": "Generate wraps your JSON in this root element. Top-level arrays use item elements. Use @_name for attributes and #text for text content; XML formatting and mixed-content order are not preserved.",
+        "type": "input",
+        "value": "root",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "operation",
+            "values": [
+              "generate"
+            ]
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ]
+  },
+  {
+    "name": "Called by Workflow",
+    "task": "trigger.called_by_workflow",
+    "description": "Expose a published entry point for Run Workflow. The trigger outputs input and parentExecutionId.",
+    "type": "trigger",
+    "parameters": [],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": []
+  },
+  {
+    "name": "click",
+    "task": "trigger.click",
+    "description": "triggered when clicked",
+    "type": "trigger",
+    "parameters": [],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": []
+  },
+  {
+    "name": "schedule trigger",
+    "task": "trigger.cron",
+    "description": "run on a schedule",
+    "type": "trigger",
+    "parameters": [
+      {
+        "label": "Trigger Type",
+        "name": "trigger_type",
+        "type": "dropdown",
+        "value": "interval",
+        "options": [
+          {
+            "label": "Time Interval",
+            "value": "interval"
+          },
+          {
+            "label": "Custom cron expression",
+            "value": "cron"
+          }
+        ],
+        "default": "interval",
+        "required": true
+      },
+      {
+        "label": "Every",
+        "name": "interval_value",
+        "type": "number",
+        "value": "5",
+        "default": "5",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "trigger_type",
+            "values": [
+              "interval"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Unit",
+        "name": "interval_unit",
+        "type": "dropdown",
+        "value": "minutes",
+        "options": [
+          {
+            "label": "Seconds",
+            "value": "seconds"
+          },
+          {
+            "label": "Minutes",
+            "value": "minutes"
+          },
+          {
+            "label": "Hours",
+            "value": "hours"
+          },
+          {
+            "label": "Days",
+            "value": "days"
+          }
+        ],
+        "default": "minutes",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "trigger_type",
+            "values": [
+              "interval"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Cron Expression",
+        "name": "cron_expression",
+        "type": "input",
+        "value": "",
+        "default": "",
+        "required": true,
+        "dependsOn": [
+          {
+            "parameter": "trigger_type",
+            "values": [
+              "cron"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Limit",
+        "name": "limit",
+        "placeholder": "10",
+        "type": "input",
+        "value": "",
+        "default": "",
+        "required": false
+      }
+    ],
+    "settings": {
+      "hasExpressions": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": []
+  },
+  {
+    "name": "Discord Trigger",
+    "task": "trigger.discord",
+    "description": "Start a workflow when a slash command is invoked in the Discord bot's DM.",
+    "type": "trigger",
+    "parameters": [
+      {
+        "label": "Command name",
+        "name": "commandName",
+        "description": "Filter by command name, without /.",
+        "placeholder": "All slash commands",
+        "type": "input",
+        "value": "",
+        "required": false
+      },
+      {
+        "label": "Allowed user IDs",
+        "name": "allowedUserIds",
+        "description": "Leave empty to allow everyone.",
+        "placeholder": "User ID",
+        "type": "array",
+        "value": [],
+        "required": false
+      },
+      {
+        "label": "Acknowledgement message",
+        "name": "acknowledgementMessage",
+        "description": "Leave empty to send and remove ‘Command received.’",
+        "placeholder": "Command received.",
+        "type": "input",
+        "value": "",
+        "required": false
+      },
+      {
+        "label": "Remove acknowledgement",
+        "name": "removeAcknowledgement",
+        "description": "Blank acknowledgements are always cleared.",
+        "placeholder": "Delete after sending",
+        "type": "boolean",
+        "value": true,
+        "required": false
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "discord"
+  },
+  {
+    "name": "GitHub Trigger",
+    "task": "trigger.github",
+    "description": "Starts this workflow when GitHub sends a selected repository event.",
+    "type": "trigger",
+    "parameters": [
+      {
+        "label": "Repository",
+        "name": "repository",
+        "description": "Use owner/repository, for example octocat/hello-world. Do not paste a URL.",
+        "placeholder": "owner/repository",
+        "type": "input",
+        "value": "owner/repository",
+        "required": true
+      },
+      {
+        "label": "Event",
+        "name": "event",
+        "description": "Choose an event also enabled in your GitHub repository webhook.",
+        "type": "dropdown",
+        "value": "push",
+        "options": [
+          {
+            "label": "Any repository event",
+            "value": "*"
+          },
+          {
+            "label": "Push",
+            "value": "push"
+          },
+          {
+            "label": "Pull request",
+            "value": "pull_request"
+          },
+          {
+            "label": "Issue",
+            "value": "issues"
+          },
+          {
+            "label": "Issue / PR comment",
+            "value": "issue_comment"
+          },
+          {
+            "label": "Release",
+            "value": "release"
+          },
+          {
+            "label": "Workflow run",
+            "value": "workflow_run"
+          },
+          {
+            "label": "Branch / tag created",
+            "value": "create"
+          },
+          {
+            "label": "Branch / tag deleted",
+            "value": "delete"
+          },
+          {
+            "label": "Star",
+            "value": "star"
+          },
+          {
+            "label": "Fork",
+            "value": "fork"
+          }
+        ],
+        "default": "push",
+        "required": true
+      },
+      {
+        "label": "Actions (optional)",
+        "name": "actions",
+        "description": "Actions such as opened or closed. Leave empty for push events or to accept all actions.",
+        "type": "array",
+        "value": [],
+        "required": false
+      },
+      {
+        "label": "Push branch",
+        "name": "branch",
+        "description": "Push events only. Enter main, or leave empty for all branches and tags.",
+        "placeholder": "main",
+        "type": "input",
+        "value": "",
+        "required": false
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "github_webhook"
+  },
+  {
+    "name": "Gmail Trigger",
+    "task": "trigger.gmail",
+    "description": "Runs when a new email arrives carrying the selected label. Later label changes do not trigger this workflow.",
+    "type": "trigger",
+    "parameters": [
+      {
+        "label": "Label ID",
+        "name": "labelId",
+        "description": "Label on new arrivals, for example INBOX or a Gmail label ID. Applying a label to existing mail does not trigger a run.",
+        "type": "input",
+        "value": "INBOX",
+        "default": "INBOX",
+        "required": true
+      }
+    ],
+    "settings": {},
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "Google Calendar Trigger",
+    "task": "trigger.google_calendar",
+    "description": "Start a workflow when an event is created, updated, or cancelled in Google Calendar.",
+    "type": "trigger",
+    "parameters": [
+      {
+        "label": "Calendar ID",
+        "name": "calendarId",
+        "description": "Use primary for your main calendar.",
+        "placeholder": "primary",
+        "type": "input",
+        "value": "primary",
+        "default": "primary",
+        "required": true
+      },
+      {
+        "label": "Trigger On",
+        "name": "event",
+        "type": "dropdown",
+        "value": "created_or_updated",
+        "options": [
+          {
+            "label": "Event Created",
+            "value": "created"
+          },
+          {
+            "label": "Event Updated",
+            "value": "updated"
+          },
+          {
+            "label": "Event Cancelled / Deleted",
+            "value": "cancelled"
+          },
+          {
+            "label": "Event Created or Updated",
+            "value": "created_or_updated"
+          }
+        ],
+        "default": "created_or_updated",
+        "required": true
+      },
+      {
+        "label": "Title Contains",
+        "name": "titleContains",
+        "description": "Only trigger for matching event titles. Leave empty to allow any title.",
+        "placeholder": "Any title",
+        "type": "input",
+        "value": "",
+        "default": "",
+        "required": false
+      },
+      {
+        "label": "Include All-Day Events",
+        "name": "includeAllDay",
+        "placeholder": "Include all-day events",
+        "type": "boolean",
+        "value": true,
+        "default": true,
+        "required": false
+      }
+    ],
+    "settings": {
+      "hasExpressions": false,
+      "retryCount": 0,
+      "timeout": 30000,
+      "continueOnFail": false,
+      "alwaysOutputData": false,
+      "fallbackOutputData": null,
+      "disabled": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": [],
+    "credentialProvider": "google"
+  },
+  {
+    "name": "input trigger",
+    "task": "trigger.input",
+    "description": "manually trigger a workflow with custom input data",
+    "type": "trigger",
+    "parameters": [
+      {
+        "label": "Input Data",
+        "name": "inputs",
+        "type": "key-value",
+        "value": {},
+        "required": false
+      }
+    ],
+    "settings": {
+      "hasExpressions": false
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "default"
+      }
+    ],
+    "inputPorts": []
+  },
+  {
+    "name": "webhook",
+    "task": "trigger.webhook",
+    "description": "execute workflow by external service",
+    "type": "trigger",
+    "parameters": [],
+    "settings": {
+      "alwaysOutputData": false,
+      "fallbackOutputData": null
+    },
+    "outputPorts": [
+      {
+        "name": "default",
+        "label": "Default"
+      }
+    ],
+    "inputPorts": []
+  }
+]

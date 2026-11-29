@@ -53,7 +53,6 @@ services:
       timeout: 3s
       retries: 20
 
-  # Build the shared app image and apply the schema before the app starts.
   migrate:
     image: flowmation-app:local
     pull_policy: never
@@ -61,7 +60,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile
       target: app
-    command: ["node", "packages/db/dist/migrate.js"]
+    command: ["node", "packages/db/dist/migrate.js", "--seed-nodes"]
     environment:
       DATABASE_URL: postgresql://flowmation:${FLOWMATION_DB_PASSWORD:?Set FLOWMATION_DB_PASSWORD}@postgres:5432/flowmation
     depends_on:

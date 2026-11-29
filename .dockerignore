@@ -16,6 +16,7 @@
 !packages/*/src
 !packages/db/drizzle.config.ts
 !packages/db/drizzle
+!packages/db/seeds
 
 !docker/nginx.conf
 **/.env*
