@@ -6,6 +6,7 @@ import {
 	db,
 	eq,
 	localAccountsTable,
+	sql,
 	usersTable,
 } from "@nodebase/db";
 import {
@@ -16,9 +17,9 @@ import {
 import { localAuth } from "../utils/auth-mode.js";
 import { hashPassword } from "../utils/password.js";
 
-function validatePassword(password: string) {
+function getPasswordValidationError(password: string) {
 	const result = signupPasswordSchema.safeParse(password);
-	if (result.success) return result.data;
+	if (result.success) return;
 
 	const unmetRequirements = signupPasswordRequirements
 		.filter(({ check }) => !check.safeParse(password).success)
@@ -26,7 +27,31 @@ function validatePassword(password: string) {
 	const messages = unmetRequirements.length
 		? ["Password still needs", ...unmetRequirements]
 		: result.error.issues.map(({ message }) => message);
-	throw new Error(messages.join("\n"));
+	return messages.join("\n");
+}
+
+async function promptUsername() {
+	if (!process.stdin.isTTY)
+		throw new Error("Run first-time account setup in an interactive terminal.");
+
+	const input = createInterface({
+		input: process.stdin,
+		output: process.stdout,
+	});
+	input.once("SIGINT", () => input.close());
+	const cancelled = new AbortController();
+	input.once("close", () => cancelled.abort());
+	try {
+		while (true) {
+			const username = localUsernameSchema.safeParse(
+				await input.question("Username: ", { signal: cancelled.signal }),
+			);
+			if (username.success) return username.data;
+			for (const { message } of username.error.issues) console.error(message);
+		}
+	} finally {
+		input.close();
+	}
 }
 
 async function promptPassword() {
@@ -50,14 +75,19 @@ async function promptPassword() {
 		console.log("Password requirements");
 		for (const { label } of signupPasswordRequirements)
 			console.log(`- ${label}`);
-		process.stdout.write("Password: ");
-		const password = validatePassword(
-			await input.question("", { signal: cancelled.signal }),
-		);
-		process.stdout.write("\nConfirm password: ");
-		if (password !== (await input.question("", { signal: cancelled.signal })))
-			throw new Error("The passwords did not match.");
-		return password;
+		while (true) {
+			process.stdout.write("Password: ");
+			const password = await input.question("", { signal: cancelled.signal });
+			const validationError = getPasswordValidationError(password);
+			if (validationError) {
+				console.error(`\n${validationError}`);
+				continue;
+			}
+			process.stdout.write("\nConfirm password: ");
+			if (password === (await input.question("", { signal: cancelled.signal })))
+				return password;
+			console.error("\nThe passwords did not match. Try again.");
+		}
 	} finally {
 		input.close();
 		process.stdout.write("\n");
@@ -67,17 +97,84 @@ async function promptPassword() {
 async function readPasswordFromStdin() {
 	const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 	try {
-		for await (const line of input) return line;
+		for await (const line of input) {
+			const validationError = getPasswordValidationError(line);
+			if (validationError) throw new Error(validationError);
+			return line;
+		}
 		throw new Error("Expected a password on standard input.");
 	} finally {
 		input.close();
 	}
 }
 
+async function createLocalAccount(
+	username: string,
+	passwordHash: string,
+	firstAccountOnly = false,
+) {
+	const created = await db.transaction(async (tx) => {
+		if (firstAccountOnly) {
+			// Recheck after prompting so two setup commands cannot both create an account.
+			await tx.execute(
+				sql`LOCK TABLE ${localAccountsTable} IN SHARE ROW EXCLUSIVE MODE`,
+			);
+			const [account] = await tx
+				.select({ id: localAccountsTable.userId })
+				.from(localAccountsTable)
+				.limit(1);
+			if (account) return false;
+		}
+
+		const userId = randomUUID();
+		await tx.insert(usersTable).values({
+			id: userId,
+			email: `${userId}@local.invalid`,
+			name: username,
+			passwordHash,
+		});
+		const [account] = await tx
+			.insert(localAccountsTable)
+			.values({ username, userId })
+			.onConflictDoNothing({ target: localAccountsTable.username })
+			.returning({ username: localAccountsTable.username });
+		if (!account) throw new Error(`Account "${username}" already exists.`);
+		return true;
+	});
+	if (created) console.log(`Created local account "${username}".`);
+	return created;
+}
+
+async function setupFirstAccount() {
+	const [account] = await db
+		.select({ id: localAccountsTable.userId })
+		.from(localAccountsTable)
+		.limit(1);
+	if (account) {
+		console.log("A local account already exists.");
+	} else {
+		console.log("Create your first Flowmation account.");
+		const username = await promptUsername();
+		const passwordHash = await hashPassword(await promptPassword());
+		const created = await createLocalAccount(username, passwordHash, true);
+		if (!created) console.log("A local account already exists.");
+	}
+
+	const loginUrl = new URL(
+		"/local/auth/login",
+		process.env.CLIENT_URL ?? "http://localhost:8080",
+	);
+	console.log(`Open ${loginUrl.href} to sign in.`);
+}
+
 async function manageAccount() {
 	if (!localAuth)
 		throw new Error("Local account commands require local auth mode.");
 	const [action, rawUsername, option, ...extra] = process.argv.slice(2);
+	if (action === "setup" && rawUsername === undefined) {
+		await setupFirstAccount();
+		return;
+	}
 	if (
 		(action !== "create" && action !== "reset-password") ||
 		!rawUsername ||
@@ -85,7 +182,7 @@ async function manageAccount() {
 		extra.length
 	) {
 		throw new Error(
-			"Usage: local-account.js <create|reset-password> <username> [--password-stdin]",
+			"Usage: local-account.js setup | <create|reset-password> <username> [--password-stdin]",
 		);
 	}
 	const username = localUsernameSchema.parse(rawUsername);
@@ -100,7 +197,7 @@ async function manageAccount() {
 
 	const password =
 		option === "--password-stdin"
-			? validatePassword(await readPasswordFromStdin())
+			? await readPasswordFromStdin()
 			: await promptPassword();
 	const passwordHash = await hashPassword(password);
 	if (account) {
@@ -112,29 +209,12 @@ async function manageAccount() {
 		return;
 	}
 
-	await db.transaction(async (tx) => {
-		const userId = randomUUID();
-		await tx.insert(usersTable).values({
-			id: userId,
-			// Shared user records require an email. Local sign-in uses the username.
-			email: `${userId}@local.invalid`,
-			name: username,
-			passwordHash,
-		});
-		const [created] = await tx
-			.insert(localAccountsTable)
-			.values({ username, userId })
-			.onConflictDoNothing({ target: localAccountsTable.username })
-			.returning({ username: localAccountsTable.username });
-		if (!created) throw new Error(`Account "${username}" already exists.`);
-	});
-	console.log(`Created local account "${username}".`);
+	await createLocalAccount(username, passwordHash);
 }
 
 try {
 	await manageAccount();
 } catch (error) {
-	// Database errors may contain SQL parameters. Report the underlying error safely.
 	console.error(
 		error instanceof Error && !(error instanceof DrizzleQueryError)
 			? error.message
