@@ -65,6 +65,14 @@ export const usersTable = pgTable("users", {
 	createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
+export const localAccountsTable = pgTable("local_accounts", {
+	username: varchar({ length: 64 }).primaryKey(),
+	userId: uuid("user_id")
+		.references(() => usersTable.id, { onDelete: "cascade" })
+		.notNull()
+		.unique(),
+});
+
 export const adminstable = pgTable("admins", {
 	id: uuid().defaultRandom().primaryKey(),
 	userId: uuid("user_id")
