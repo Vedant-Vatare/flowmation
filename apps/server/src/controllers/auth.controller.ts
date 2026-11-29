@@ -16,7 +16,12 @@ import type { Request, Response } from "express";
 import { OAuth2Client } from "google-auth-library";
 import createHttpError from "http-errors";
 import { z } from "zod";
-import { getCookieDomain, setAuthCookies } from "@/utils/auth.utils.js";
+import {
+	getCookieDomain,
+	getLocalUsername,
+	sessionCookieScope,
+	setAuthCookies,
+} from "@/utils/auth.utils.js";
 
 const getAuthConfig = () => {
 	const RP_NAME = process.env.RP_NAME;
@@ -156,8 +161,8 @@ export const connectAccountGoogle = async (req: Request, res: Response) => {
 };
 
 export const logout = async (_req: Request, res: Response) => {
-	res.clearCookie("auth_token", clearCookieOpts);
-	res.clearCookie("is_authenticated", clearCookieOpts);
+	res.clearCookie("auth_token", sessionCookieScope);
+	res.clearCookie("is_authenticated", sessionCookieScope);
 	clearChallengeCookies(res);
 	res.clearCookie("passkey_reg_challenge", clearCookieOpts);
 	return res.status(200).json({ message: "Signed out." });
@@ -179,7 +184,9 @@ export const getCurrentUser = async (_req: Request, res: Response) => {
 
 	if (!user) throw createHttpError.NotFound("User not found");
 
-	return res.status(200).json({ user });
+	return res.status(200).json({
+		user: { ...user, username: await getLocalUsername(user.id) },
+	});
 };
 
 const finishGoogleCallback = async (req: Request, res: Response) => {

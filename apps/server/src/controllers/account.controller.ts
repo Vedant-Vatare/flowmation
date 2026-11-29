@@ -2,6 +2,7 @@ import { and, db, eq, passkeysTable, usersTable } from "@nodebase/db";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
 import { z } from "zod";
+import { getLocalUsername } from "@/utils/auth.utils.js";
 
 export const getAccount = async (_req: Request, res: Response) => {
 	const [user] = await db
@@ -29,6 +30,7 @@ export const getAccount = async (_req: Request, res: Response) => {
 	return res.json({
 		name: user.name,
 		email: user.email,
+		username: await getLocalUsername(res.locals.userId),
 		googleConnected: !!user.googleConnected,
 		hasPassword: !!user.passwordHash,
 		passkeys,

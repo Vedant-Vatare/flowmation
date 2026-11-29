@@ -1,42 +1,19 @@
-import {
-	createHmac,
-	randomBytes,
-	randomInt,
-	randomUUID,
-	scrypt,
-	timingSafeEqual,
-} from "node:crypto";
-import { db, sql, usersTable } from "@nodebase/db";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
+import { db, eq, localAccountsTable, sql, usersTable } from "@nodebase/db";
 import { redis } from "@nodebase/redis";
-import type { userLogin, userSignup, VerifySignup } from "@nodebase/shared";
+import type {
+	localLoginSchema,
+	userLogin,
+	userSignup,
+	VerifySignup,
+} from "@nodebase/shared";
 import { createJWT } from "@nodebase/shared/utils";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
+import type { z } from "zod";
 import { setAuthCookies } from "@/utils/auth.utils.js";
-
-let hashing = false;
-const fallbackSalt = randomBytes(16).toString("hex");
-
-async function derivePassword(password: string, salt: string): Promise<Buffer> {
-	if (hashing) throw createHttpError.TooManyRequests("Try again in a moment.");
-	hashing = true;
-	try {
-		return await new Promise<Buffer>((resolve, reject) => {
-			scrypt(
-				password,
-				salt,
-				64,
-				{ N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 },
-				(error, hash) => {
-					if (error) reject(error);
-					else resolve(hash);
-				},
-			);
-		});
-	} finally {
-		hashing = false;
-	}
-}
+import { localAuth } from "@/utils/auth-mode.js";
+import { hashPassword, passwordMatches } from "@/utils/password.js";
 
 async function limitRequests(key: string, limit: number, seconds: number) {
 	const count = await redis.eval(
@@ -137,14 +114,13 @@ export async function verifyEmailSignup(req: Request, res: Response) {
 	if (savedDigest !== digest)
 		throw createHttpError.BadRequest("That verification code is incorrect.");
 
-	const salt = randomBytes(16).toString("hex");
-	const hash = await derivePassword(password, salt);
+	const passwordHash = await hashPassword(password);
 	const [user] = await db
 		.insert(usersTable)
 		.values({
 			email,
 			name: email.split("@")[0] || "User",
-			passwordHash: `scrypt-v1:${salt}:${hash.toString("hex")}`,
+			passwordHash,
 		})
 		.onConflictDoNothing()
 		.returning({ id: usersTable.id });
@@ -161,25 +137,35 @@ export async function verifyEmailSignup(req: Request, res: Response) {
 }
 
 export async function passwordLogin(req: Request, res: Response) {
-	const { email, password } = req.body as userLogin;
+	const credentials = req.body as userLogin | z.infer<typeof localLoginSchema>;
+	const identifier =
+		"username" in credentials ? credentials.username : credentials.email;
+	const attemptKey = `password:attempt:${identifier}`;
 	await limitRequests(`password:ip:${req.ip}`, 60, 300);
-	await limitRequests(`password:attempt:${email}`, 15, 300);
-	const [user] = await db
+	await limitRequests(attemptKey, 15, 300);
+	const users = db
 		.select({ id: usersTable.id, hash: usersTable.passwordHash })
-		.from(usersTable)
-		.where(sql`${usersTable.email} = ${email}`)
-		.limit(1);
-	const [version, salt, encoded] = user?.hash?.split(":") ?? [];
-	const candidate = await derivePassword(password, salt ?? fallbackSalt);
-	const expected = Buffer.from(encoded ?? "", "hex");
-	if (
-		!user ||
-		version !== "scrypt-v1" ||
-		expected.length !== candidate.length ||
-		!timingSafeEqual(expected, candidate)
-	)
-		throw createHttpError.Unauthorized("Incorrect email or password");
-	await redis.del(`password:attempt:${email}`);
+		.from(usersTable);
+	const [user] = localAuth
+		? await users
+				.innerJoin(
+					localAccountsTable,
+					eq(localAccountsTable.userId, usersTable.id),
+				)
+				.where(eq(localAccountsTable.username, identifier))
+				.limit(1)
+		: await users.where(eq(usersTable.email, identifier)).limit(1);
+	const matches = await passwordMatches(
+		credentials.password,
+		user?.hash ?? null,
+	);
+	if (!user || !matches)
+		throw createHttpError.Unauthorized(
+			localAuth
+				? "Incorrect username or password"
+				: "Incorrect email or password",
+		);
+	await redis.del(attemptKey);
 	setAuthCookies(res, await createJWT({ userId: user.id }));
 	return res.json({ verified: true });
 }

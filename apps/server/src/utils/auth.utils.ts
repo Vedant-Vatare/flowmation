@@ -1,10 +1,21 @@
-import { adminstable, db, eq } from "@nodebase/db";
+import { adminstable, db, eq, localAccountsTable } from "@nodebase/db";
 import { verifyJWT } from "@nodebase/shared/utils";
 import type { NextFunction, Request, Response } from "express";
 import createHttpError from "http-errors";
 import { asyncHandler } from "./api.utils.js";
+import { localAuth } from "./auth-mode.js";
+
+export async function getLocalUsername(userId: string) {
+	if (!localAuth) return undefined;
+	const [account] = await db
+		.select({ username: localAccountsTable.username })
+		.from(localAccountsTable)
+		.where(eq(localAccountsTable.userId, userId));
+	return account?.username;
+}
 
 export const getCookieDomain = (): string | undefined => {
+	if (localAuth) return undefined;
 	const clientUrl = process.env.CLIENT_URL;
 	if (!clientUrl) return undefined;
 	try {
@@ -67,12 +78,19 @@ export const authenticateAdminUser = asyncHandler(
 	},
 );
 
-const authCookieOpts = {
-	httpOnly: true,
-	secure: true,
-	sameSite: "none" as const,
-	maxAge: 14 * 24 * 60 * 60 * 1000,
+export const sessionCookieScope = {
+	secure:
+		!localAuth ||
+		new URL(process.env.CLIENT_URL ?? "http://localhost").protocol === "https:",
+	sameSite: localAuth ? ("lax" as const) : ("none" as const),
 	domain: getCookieDomain(),
+	path: "/",
+};
+
+const authCookieOpts = {
+	...sessionCookieScope,
+	httpOnly: true,
+	maxAge: 14 * 24 * 60 * 60 * 1000,
 };
 
 export const setAuthCookies = (res: Response, token: string) => {
