@@ -19,6 +19,20 @@ export const userLoginSchema = userSignupSchema.extend({
 		.max(256, { error: passwordTooLong }),
 });
 
+export const localUsernameSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.regex(/^[a-z0-9][a-z0-9._-]{0,63}$/, {
+		error:
+			"Use up to 64 letters, numbers, dots, underscores or hyphens, starting with a letter or number.",
+	});
+
+export const localLoginSchema = z.object({
+	username: localUsernameSchema,
+	password: userLoginSchema.shape.password,
+});
+
 export const signupPasswordRequirements = [
 	{ label: "At least 12 characters", check: z.string().min(12) },
 	{ label: "A letter", check: z.string().regex(/\p{L}/u) },

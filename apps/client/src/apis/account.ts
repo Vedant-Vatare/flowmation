@@ -3,6 +3,7 @@ import api from "./axios";
 export type Account = {
 	name: string;
 	email: string;
+	username?: string;
 	googleConnected: boolean;
 	hasPassword: boolean;
 	passkeys: {

@@ -39,17 +39,24 @@ const useAccount = () =>
 const neutral =
 	"bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-foreground/30";
 
-export function SettingsLayout() {
+export function SettingsLayout({
+	showSecurity = true,
+}: {
+	showSecurity?: boolean;
+}) {
 	const path = useRouterState({
 		select: (state) => state.location.pathname.replace(/\/$/, ""),
 	});
+	const visibleTabs = showSecurity
+		? tabs
+		: tabs.filter((tab) => tab.to !== "/settings/security");
 	return (
 		<div className="settings-page">
 			<div className="settings-heading">
 				<h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
 			</div>
 			<nav className="settings-tabs" aria-label="Settings sections">
-				{tabs.map((tab) => (
+				{visibleTabs.map((tab) => (
 					<Link
 						key={tab.to}
 						to={tab.to}

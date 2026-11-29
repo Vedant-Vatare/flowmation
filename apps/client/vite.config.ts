@@ -3,7 +3,7 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, withFilter } from "vite";
 import svgr from "vite-plugin-svgr";
 
 // https://vite.dev/config/
@@ -13,7 +13,7 @@ export default defineConfig({
 			target: "react",
 			autoCodeSplitting: true,
 		}),
-		svgr(),
+		withFilter(svgr(), { load: { id: /\.svg\?react$/ } }),
 		react(),
 		babel({
 			presets: [reactCompilerPreset()],

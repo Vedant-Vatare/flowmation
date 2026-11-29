@@ -12,7 +12,7 @@ FROM pnpm-workspace AS build
 RUN --mount=type=cache,id=flowmation-pnpm,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store --package-import-method=copy
 COPY . .
-ENV VITE_API_URL=/api/v1 VITE_SSE_SERVER_URL=/updates
+ENV VITE_API_URL=/api/v1 VITE_SSE_SERVER_URL=/updates VITE_AUTH_MODE=local
 RUN pnpm exec turbo run build --concurrency=2
 
 FROM pnpm-workspace AS runtime-deps

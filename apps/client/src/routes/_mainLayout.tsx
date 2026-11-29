@@ -73,7 +73,7 @@ import { WorkflowHeaderActions } from "@/components/workflow-editor/header/Workf
 import { WorkflowNameSection } from "@/components/workflow-editor/header/WorkflowNameSection";
 import { useCurrentUserQuery } from "@/queries/auth";
 import { useUserWorkflowQuery } from "@/queries/userWorkflows";
-import { clearAuthCookie, isUserAuthenticated } from "@/utils/auth";
+import { clearAuthCookie, isUserAuthenticated, localAuth } from "@/utils/auth";
 
 export const Route = createFileRoute("/_mainLayout")({
 	beforeLoad: () => {
@@ -120,6 +120,7 @@ function NavItem({
 function AppSidebar() {
 	const { data: userWorkflows } = useUserWorkflowQuery();
 	const { data: user } = useCurrentUserQuery();
+	const accountIdentifier = localAuth ? user?.username : user?.email;
 	const { isMobile, state: sidebarState } = useSidebar();
 	const [signOutOpen, setSignOutOpen] = useState(false);
 	const [signingOut, setSigningOut] = useState(false);
@@ -264,9 +265,9 @@ function AppSidebar() {
 									</p>
 									<p
 										className="mt-1 truncate text-xs text-muted-foreground"
-										title={user?.email}
+										title={accountIdentifier}
 									>
-										{user?.email}
+										{accountIdentifier}
 									</p>
 								</div>
 								<DropdownMenuSeparator />
@@ -282,12 +283,14 @@ function AppSidebar() {
 										Appearance
 									</Link>
 								</DropdownMenuItem>
-								<DropdownMenuItem asChild>
-									<Link to="/settings/security">
-										<Shield />
-										Security
-									</Link>
-								</DropdownMenuItem>
+								{!localAuth && (
+									<DropdownMenuItem asChild>
+										<Link to="/settings/security">
+											<Shield />
+											Security
+										</Link>
+									</DropdownMenuItem>
+								)}
 								<DropdownMenuItem asChild>
 									<Link to="/settings/credentials">
 										<KeyRound />

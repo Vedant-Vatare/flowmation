@@ -1,3 +1,6 @@
+export const localAuth = import.meta.env.VITE_AUTH_MODE === "local";
+export const signInPath = localAuth ? "/local/auth/login" : "/auth/login";
+
 export const isUserAuthenticated = (): boolean => {
 	const value = document.cookie
 		.split("; ")

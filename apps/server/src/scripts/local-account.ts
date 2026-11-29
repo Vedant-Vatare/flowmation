@@ -8,9 +8,26 @@ import {
 	localAccountsTable,
 	usersTable,
 } from "@nodebase/db";
-import { localUsernameSchema, signupPasswordSchema } from "@nodebase/shared";
+import {
+	localUsernameSchema,
+	signupPasswordRequirements,
+	signupPasswordSchema,
+} from "@nodebase/shared";
 import { localAuth } from "../utils/auth-mode.js";
 import { hashPassword } from "../utils/password.js";
+
+function validatePassword(password: string) {
+	const result = signupPasswordSchema.safeParse(password);
+	if (result.success) return result.data;
+
+	const unmetRequirements = signupPasswordRequirements
+		.filter(({ check }) => !check.safeParse(password).success)
+		.map(({ label }) => `- ${label}`);
+	const messages = unmetRequirements.length
+		? ["Password still needs", ...unmetRequirements]
+		: result.error.issues.map(({ message }) => message);
+	throw new Error(messages.join("\n"));
+}
 
 async function promptPassword() {
 	if (!process.stdin.isTTY)
@@ -30,8 +47,13 @@ async function promptPassword() {
 	const cancelled = new AbortController();
 	input.once("close", () => cancelled.abort());
 	try {
+		console.log("Password requirements");
+		for (const { label } of signupPasswordRequirements)
+			console.log(`- ${label}`);
 		process.stdout.write("Password: ");
-		const password = await input.question("", { signal: cancelled.signal });
+		const password = validatePassword(
+			await input.question("", { signal: cancelled.signal }),
+		);
 		process.stdout.write("\nConfirm password: ");
 		if (password !== (await input.question("", { signal: cancelled.signal })))
 			throw new Error("The passwords did not match.");
@@ -76,11 +98,10 @@ async function manageAccount() {
 	if (action === "reset-password" && !account)
 		throw new Error(`Account "${username}" was not found.`);
 
-	const password = signupPasswordSchema.parse(
+	const password =
 		option === "--password-stdin"
-			? await readPasswordFromStdin()
-			: await promptPassword(),
-	);
+			? validatePassword(await readPasswordFromStdin())
+			: await promptPassword();
 	const passwordHash = await hashPassword(password);
 	if (account) {
 		await db

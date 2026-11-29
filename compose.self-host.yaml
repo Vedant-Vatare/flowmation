@@ -1,4 +1,4 @@
-name: flowmation
+name: flowmation-self-host
 
 # Shared connection settings for the API and both workers.
 x-app-environment: &app-environment
@@ -81,6 +81,7 @@ services:
       <<: *app-environment
       JWT_secret: ${FLOWMATION_JWT_SECRET:?Set FLOWMATION_JWT_SECRET}
       SERVER_PORT: 3000
+      FLOWMATION_AUTH_MODE: local
       TRUSTED_PROXY_ADDRESSES: uniquelocal
     healthcheck:
       test:

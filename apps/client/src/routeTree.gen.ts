@@ -21,6 +21,7 @@ import { Route as MainLayoutSettingsRouteImport } from './routes/_mainLayout/set
 import { Route as MainLayoutLogsRouteImport } from './routes/_mainLayout/logs'
 import { Route as MainLayoutDashboardRouteImport } from './routes/_mainLayout/dashboard'
 import { Route as MainLayoutSettingsIndexRouteImport } from './routes/_mainLayout/settings/index'
+import { Route as LocalAuthLoginRouteImport } from './routes/local/auth/login'
 import { Route as MainLayoutWorkflowWorkflowIdRouteImport } from './routes/_mainLayout/workflow/$workflowId'
 import { Route as MainLayoutSettingsSecurityRouteImport } from './routes/_mainLayout/settings/security'
 import { Route as MainLayoutSettingsCredentialsRouteImport } from './routes/_mainLayout/settings/credentials'
@@ -85,6 +86,11 @@ const MainLayoutSettingsIndexRoute = MainLayoutSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => MainLayoutSettingsRoute,
 } as any)
+const LocalAuthLoginRoute = LocalAuthLoginRouteImport.update({
+  id: '/local/auth/login',
+  path: '/local/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MainLayoutWorkflowWorkflowIdRoute =
   MainLayoutWorkflowWorkflowIdRouteImport.update({
     id: '/workflow/$workflowId',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/settings/credentials': typeof MainLayoutSettingsCredentialsRoute
   '/settings/security': typeof MainLayoutSettingsSecurityRoute
   '/workflow/$workflowId': typeof MainLayoutWorkflowWorkflowIdRoute
+  '/local/auth/login': typeof LocalAuthLoginRoute
   '/settings/': typeof MainLayoutSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/settings/credentials': typeof MainLayoutSettingsCredentialsRoute
   '/settings/security': typeof MainLayoutSettingsSecurityRoute
   '/workflow/$workflowId': typeof MainLayoutWorkflowWorkflowIdRoute
+  '/local/auth/login': typeof LocalAuthLoginRoute
   '/settings': typeof MainLayoutSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_mainLayout/settings/credentials': typeof MainLayoutSettingsCredentialsRoute
   '/_mainLayout/settings/security': typeof MainLayoutSettingsSecurityRoute
   '/_mainLayout/workflow/$workflowId': typeof MainLayoutWorkflowWorkflowIdRoute
+  '/local/auth/login': typeof LocalAuthLoginRoute
   '/_mainLayout/settings/': typeof MainLayoutSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/settings/credentials'
     | '/settings/security'
     | '/workflow/$workflowId'
+    | '/local/auth/login'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/settings/credentials'
     | '/settings/security'
     | '/workflow/$workflowId'
+    | '/local/auth/login'
     | '/settings'
   id:
     | '__root__'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_mainLayout/settings/credentials'
     | '/_mainLayout/settings/security'
     | '/_mainLayout/workflow/$workflowId'
+    | '/local/auth/login'
     | '/_mainLayout/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -221,6 +233,7 @@ export interface RootRouteChildren {
   TemplatesRoute: typeof TemplatesRouteWithChildren
   AuthLoginRoute: typeof AuthLoginRoute
   AuthSignupRoute: typeof AuthSignupRoute
+  LocalAuthLoginRoute: typeof LocalAuthLoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -309,6 +322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainLayoutSettingsIndexRouteImport
       parentRoute: typeof MainLayoutSettingsRoute
     }
+    '/local/auth/login': {
+      id: '/local/auth/login'
+      path: '/local/auth/login'
+      fullPath: '/local/auth/login'
+      preLoaderRoute: typeof LocalAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_mainLayout/workflow/$workflowId': {
       id: '/_mainLayout/workflow/$workflowId'
       path: '/workflow/$workflowId'
@@ -396,6 +416,7 @@ const rootRouteChildren: RootRouteChildren = {
   TemplatesRoute: TemplatesRouteWithChildren,
   AuthLoginRoute: AuthLoginRoute,
   AuthSignupRoute: AuthSignupRoute,
+  LocalAuthLoginRoute: LocalAuthLoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
