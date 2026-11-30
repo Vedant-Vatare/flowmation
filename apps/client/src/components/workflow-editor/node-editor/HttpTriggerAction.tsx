@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { WorkflowNodeData } from "@/constants/nodes";
 import { usePublishStatus } from "@/queries/userWorkflows";
+import { resolveApiEndpointUrl } from "@/utils/api-endpoint-url";
 
 export const HttpTriggerAction = ({
 	nodeData,
@@ -20,14 +21,10 @@ export const HttpTriggerAction = ({
 		isLoading,
 		isError,
 	} = usePublishStatus(nodeData.workflowId);
-	const apiBase = (
-		import.meta.env.VITE_PUBLIC_API_URL ||
-		import.meta.env.VITE_API_URL ||
-		""
-	).replace(/\/+$/, "");
-	const url = apiBase
-		? `${apiBase}/triggers/${nodeData.workflowId}/${nodeData.id}`
-		: "";
+	const url = resolveApiEndpointUrl(
+		import.meta.env.VITE_API_URL,
+		`triggers/${nodeData.workflowId}/${nodeData.id}`,
+	);
 	const inputId = `trigger-callback-${nodeData.id}`;
 
 	useEffect(() => {

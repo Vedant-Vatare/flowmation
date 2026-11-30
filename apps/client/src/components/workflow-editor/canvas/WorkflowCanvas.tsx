@@ -387,7 +387,7 @@ const WorkflowCanvasLayout = () => {
 	const { workflowId } = Route.useParams();
 	return (
 		<div className="h-full min-w-0 flex-1">
-			<TestWebhook />
+			<TestWebhook key={workflowId} workflowId={workflowId} />
 			<WorkflowCanvas key={workflowId} />
 		</div>
 	);

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { WorkflowNodeData } from "@/constants/nodes";
 import { useExecuteWorkflow, usePublishStatus } from "@/queries/userWorkflows";
+import { resolveApiEndpointUrl } from "@/utils/api-endpoint-url";
 import { HttpTriggerAction } from "./HttpTriggerAction";
 
 export const nodesWithActions = [
@@ -101,7 +102,10 @@ const ExecuteWorkflowOnPublishAction = ({
 
 const WebhookNodeAction = ({ nodeData }: { nodeData: WorkflowNodeData }) => {
 	const [copied, setCopied] = useState(false);
-	const url = `${import.meta.env.VITE_API_URL}/webhooks/${nodeData.id}`;
+	const url = resolveApiEndpointUrl(
+		import.meta.env.VITE_API_URL,
+		`webhooks/${nodeData.id}`,
+	);
 
 	const handleCopy = () => {
 		navigator.clipboard.writeText(url);
@@ -129,9 +133,15 @@ const WebhookNodeAction = ({ nodeData }: { nodeData: WorkflowNodeData }) => {
 			</div>
 			<div className="flex items-center gap-4 bg-muted/50 rounded-md border border-border px-2 py-2">
 				<span className="flex-1 text-xs font-mono text-foreground break-all select-all">
-					{url}
+					{url || "API URL is not configured"}
 				</span>
-				<Button size={"icon-sm"} variant={"ghost"} onClick={handleCopy}>
+				<Button
+					size="icon-sm"
+					variant="ghost"
+					disabled={!url}
+					onClick={handleCopy}
+					aria-label={copied ? "URL copied" : "Copy webhook URL"}
+				>
 					{copied ? (
 						<HugeiconsIcon
 							icon={CopyCheck}

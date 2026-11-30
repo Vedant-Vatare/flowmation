@@ -20,7 +20,10 @@ export const useTestWorkflowExecution = () => {
 			return;
 		}
 		if (mode === "webhook") {
-			registerTestWebhook(nodeData.id);
+			registerTestWebhook({
+				workflowId: nodeData.workflowId,
+				webhookId: nodeData.id,
+			});
 		} else {
 			executeWorkflow({
 				workflowId: nodeData.workflowId,

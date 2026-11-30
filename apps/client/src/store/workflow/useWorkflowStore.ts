@@ -18,7 +18,13 @@ type WorkflowStore = {
 	) => void;
 };
 
-type TestWebhookData = { isActive: boolean; webhookId: string | null };
+export type ActiveTestWebhook = {
+	isActive: true;
+	workflowId: string;
+	webhookId: string;
+	expiresAt: number;
+};
+type TestWebhookData = ActiveTestWebhook | { isActive: false };
 type WebhookStore = {
 	testWebhook: TestWebhookData;
 	setTestWebhook: (state: TestWebhookData) => void;
@@ -80,10 +86,9 @@ export const useWorkflowStore = create<WorkflowStore>((set) => ({
 }));
 
 export const useWebhookStore = create<WebhookStore>((set) => ({
-	testWebhook: { isActive: false, webhookId: null },
+	testWebhook: { isActive: false },
 	setTestWebhook: (state) => set({ testWebhook: state }),
-	clearTestWebhook: () =>
-		set({ testWebhook: { isActive: false, webhookId: null } }),
+	clearTestWebhook: () => set({ testWebhook: { isActive: false } }),
 }));
 
 export const useWorkflowTriggerStore = create<WorkflowTriggerStore>((set) => ({
