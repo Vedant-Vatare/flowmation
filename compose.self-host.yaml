@@ -1,11 +1,10 @@
 name: flowmation-self-host
 
-# Shared connection settings for the API and both workers.
 x-app-environment: &app-environment
   DATABASE_URL: postgresql://flowmation:${FLOWMATION_DB_PASSWORD:?Set FLOWMATION_DB_PASSWORD}@postgres:5432/flowmation
   REDIS_URL: redis://redis:6379
-  CLIENT_URL: ${FLOWMATION_ORIGIN:-http://localhost:${FLOWMATION_PORT:-8080}}
-  API_SERVER_URL: ${FLOWMATION_ORIGIN:-http://localhost:${FLOWMATION_PORT:-8080}}
+  CLIENT_URL: ${FLOWMATION_ORIGIN:-http://localhost:${FLOWMATION_PORT:-7654}}
+  API_SERVER_URL: ${FLOWMATION_ORIGIN:-http://localhost:${FLOWMATION_PORT:-7654}}
   ENCRYPTION_KEY: ${FLOWMATION_ENCRYPTION_KEY:?Set FLOWMATION_ENCRYPTION_KEY}
 
 services:
@@ -19,31 +18,14 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD",
-          "pg_isready",
-          "-h",
-          "127.0.0.1",
-          "-U",
-          "flowmation",
-          "-d",
-          "flowmation",
-        ]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "flowmation", "-d", "flowmation"]
       interval: 5s
       timeout: 3s
       retries: 20
 
   redis:
     image: redis:7-alpine
-    command:
-      [
-        "redis-server",
-        "--appendonly",
-        "yes",
-        "--maxmemory-policy",
-        "noeviction",
-      ]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     restart: unless-stopped
     volumes:
       - redis-data:/data
@@ -54,12 +36,7 @@ services:
       retries: 20
 
   migrate:
-    image: flowmation-app:local
-    pull_policy: never
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-      target: app
+    image: ghcr.io/vedant-vatare/flowmation-app:${FLOWMATION_IMAGE_TAG:-latest}
     command: ["node", "packages/db/dist/migrate.js", "--seed-nodes"]
     environment:
       DATABASE_URL: postgresql://flowmation:${FLOWMATION_DB_PASSWORD:?Set FLOWMATION_DB_PASSWORD}@postgres:5432/flowmation
@@ -68,8 +45,8 @@ services:
         condition: service_healthy
 
   api:
-    image: flowmation-app:local
-    pull_policy: never
+    image: ghcr.io/vedant-vatare/flowmation-app:${FLOWMATION_IMAGE_TAG:-latest}
+    env_file: .env
     init: true
     restart: unless-stopped
     depends_on: &app-dependencies
@@ -84,19 +61,14 @@ services:
       FLOWMATION_AUTH_MODE: local
       TRUSTED_PROXY_ADDRESSES: uniquelocal
     healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - >-
-          fetch('http://127.0.0.1:3000/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 20
 
   engine:
-    image: flowmation-app:local
-    pull_policy: never
+    image: ghcr.io/vedant-vatare/flowmation-app:${FLOWMATION_IMAGE_TAG:-latest}
+    env_file: .env
     init: true
     restart: unless-stopped
     command: ["bun", "apps/execution-engine/dist/index.js"]
@@ -107,36 +79,25 @@ services:
       SSE_SERVER_PORT: 3001
       SSE_ALLOW_SAME_ORIGIN: "true"
     healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - >-
-          fetch('http://127.0.0.1:3001/updates/health', { headers: { Origin: process.env.CLIENT_URL } }).then(r => process.exit(r.status === 401 ? 0 : 1)).catch(() => process.exit(1))
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/updates/health', { headers: { Origin: process.env.CLIENT_URL } }).then(r => process.exit(r.status === 401 ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 3s
       timeout: 3s
       retries: 20
 
   integration-worker:
-    image: flowmation-app:local
-    pull_policy: never
+    image: ghcr.io/vedant-vatare/flowmation-app:${FLOWMATION_IMAGE_TAG:-latest}
+    env_file: .env
     init: true
     restart: unless-stopped
     command: ["node", "apps/integration-worker/dist/index.js"]
     depends_on: *app-dependencies
     environment: *app-environment
 
-  # Serve the browser app and forward API calls and live updates.
   web:
-    image: flowmation-web:local
-    pull_policy: never
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-      target: web
+    image: ghcr.io/vedant-vatare/flowmation-web:${FLOWMATION_IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${FLOWMATION_PORT:-8080}:8080"
+      - "127.0.0.1:${FLOWMATION_PORT:-7654}:8080"
     depends_on:
       api:
         condition: service_healthy

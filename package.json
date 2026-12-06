@@ -8,7 +8,6 @@
 		"dev": "dotenv -e .env -- turbo run dev",
 		"build": "dotenv -e .env -- turbo run build",
 		"start": "dotenv -e .env -- turbo run start",
-		"self-host": "node docker/self-host.cjs",
 		"typecheck": "turbo run typecheck",
 		"clean": "turbo run clean"
 	},
