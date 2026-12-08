@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title">
+  <title id="title">Flowmation</title>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#141321"/>
+      <stop offset="1" stop-color="#211941"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#6652f5" stop-opacity=".47"/>
+      <stop offset="1" stop-color="#6652f5" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#dfd8ff" opacity=".16"/>
+    </pattern>
+    <clipPath id="frame">
+      <rect width="1200" height="300" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="300" fill="url(#background)"/>
+    <ellipse cx="188" cy="26" rx="420" ry="255" fill="url(#light)" opacity=".55"/>
+    <ellipse cx="1014" cy="256" rx="460" ry="310" fill="url(#light)"/>
+    <rect width="1200" height="300" fill="url(#grid)"/>
+
+    <!-- Connector paths echo the workflow canvas at the edges of the banner. -->
+    <g fill="none" stroke="#a394ff" stroke-width="2">
+      <path d="M-16 94h92c64 0 50 78 114 78h72" opacity=".34"/>
+      <path d="M-16 212h94c50 0 61-40 112-40" opacity=".23"/>
+      <path d="M1208 90h-78c-56 0-51 76-107 76h-59" opacity=".4"/>
+      <path d="M1023 166c56 0 51 62 107 62h78" opacity=".28"/>
+    </g>
+    <g fill="#262042" stroke="#a394ff" stroke-width="2">
+      <circle cx="76" cy="94" r="5" opacity=".65"/>
+      <circle cx="190" cy="172" r="7" opacity=".8"/>
+      <circle cx="1023" cy="166" r="7" opacity=".8"/>
+      <circle cx="1130" cy="90" r="5" opacity=".65"/>
+      <circle cx="1130" cy="228" r="5" opacity=".55"/>
+    </g>
+
+    <rect x="338" y="100" width="100" height="100" rx="26" fill="#fcfcfc"/>
+    <!-- Original Flowmation mark from the website's light logo. -->
+    <g transform="translate(338 100) scale(.1953125)" fill="#1a1a1f">
+      <path d="M159.146 158.213C166.721 141.527 186.389 134.141 203.075 141.716C219.761 149.291 227.147 168.958 219.572 185.644L137.142 367.222C129.567 383.909 109.899 391.295 93.2129 383.72C76.5268 376.145 69.1407 356.477 76.7157 339.791L159.146 158.213Z"/>
+      <path d="M278.146 158.213C285.721 141.527 305.389 134.141 322.075 141.716C338.761 149.291 346.147 168.958 338.572 185.644L256.141 367.222C248.566 383.909 228.899 391.295 212.213 383.72C195.526 376.145 188.14 356.477 195.715 339.791L278.146 158.213Z"/>
+      <path d="M397.146 158.213C404.721 141.527 424.389 134.141 441.075 141.716C457.761 149.291 465.147 168.958 457.572 185.644L375.141 367.222C367.566 383.909 347.899 391.295 331.213 383.72C314.526 376.145 307.14 356.477 314.715 339.791L397.146 158.213Z"/>
+    </g>
+    <text x="468" y="178" fill="#fcfcfc" font-family="Lexend, Segoe UI, Arial, sans-serif" font-size="80" font-weight="700" textLength="394" lengthAdjust="spacingAndGlyphs">Flowmation</text>
+  </g>
+
+  <rect x=".5" y=".5" width="1199" height="299" rx="23.5" fill="none" stroke="#bbb0ff" stroke-opacity=".22"/>
+</svg>
