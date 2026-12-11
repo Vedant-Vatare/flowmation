@@ -215,7 +215,9 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 					if (!(await verifyPasskeyAuth(response)))
 						throw new Error("Couldn't sign in with your passkey.");
 				} else await loginWithPassword(email, password);
-				window.location.assign("/dashboard");
+				window.location.assign(
+					challenge ? "/dashboard?setupPasskey=1" : "/dashboard",
+				);
 			});
 		},
 		() => setMessage(""),

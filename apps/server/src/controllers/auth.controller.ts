@@ -326,6 +326,7 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 		return res.redirect(`${process.env.CLIENT_URL}/settings?google=connected`);
 	}
 
+	let createdAccount = false;
 	let [user] = await db
 		.select()
 		.from(usersTable)
@@ -349,6 +350,7 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 			.values({ email, name, googleOauthId })
 			.onConflictDoNothing()
 			.returning();
+		createdAccount = !!user;
 		if (!user) {
 			// A concurrent callback may already have created this Google identity.
 			[user] = await db
@@ -371,7 +373,10 @@ const finishGoogleCallback = async (req: Request, res: Response) => {
 
 	setAuthCookies(res, token);
 
-	return res.redirect(`${process.env.CLIENT_URL}/dashboard`);
+	const destination = createdAccount
+		? "/dashboard?setupPasskey=1"
+		: "/dashboard";
+	return res.redirect(`${process.env.CLIENT_URL}${destination}`);
 };
 
 export const googleCallback = async (req: Request, res: Response) => {

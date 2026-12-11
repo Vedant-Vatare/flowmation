@@ -1,4 +1,3 @@
-import { startRegistration } from "@simplewebauthn/browser";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Check, KeyRound, Monitor, Moon, Pencil, Sun } from "lucide-react";
@@ -341,7 +340,7 @@ function usedDate(value: string | null) {
 export function SecuritySettings() {
 	const query = useAccount();
 	const client = useQueryClient();
-	const { generate, verify } = usePasskeyRegistration();
+	const registerPasskey = usePasskeyRegistration();
 	const [adding, setAdding] = useState(false);
 	const [registrationError, setRegistrationError] = useState("");
 	const actionRef = useRef<HTMLButtonElement>(null);
@@ -360,10 +359,7 @@ export function SecuritySettings() {
 		setAdding(true);
 		setRegistrationError("");
 		try {
-			const options = await generate.mutateAsync();
-			const response = await startRegistration({ optionsJSON: options });
-			if (!(await verify.mutateAsync(response)))
-				throw new Error("Could not register this passkey");
+			await registerPasskey.mutateAsync();
 			await refresh();
 			toast.success("Passkey added");
 		} catch (error) {

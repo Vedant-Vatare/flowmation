@@ -7,7 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { UserWorkflow } from "@nodebase/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Loader2, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,7 +82,7 @@ const DashboardSkeleton = () => (
 	</div>
 );
 
-export const Dashboard = () => {
+export const Dashboard = ({ enrollment }: { enrollment?: ReactNode }) => {
 	const {
 		data: userWorkflows,
 		isPending,
@@ -172,6 +172,7 @@ export const Dashboard = () => {
 				</div>
 			</div>
 			<Separator />
+			{enrollment}
 			{createError && (
 				<p role="alert" className="text-sm text-destructive">
 					{createError}

@@ -1,3 +1,4 @@
+import { startRegistration } from "@simplewebauthn/browser";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import {
 	generatePasskeyRegistration,
@@ -15,13 +16,12 @@ export const currentUserOptions = () =>
 export const useCurrentUserQuery = () => useQuery(currentUserOptions());
 
 export const usePasskeyRegistration = () => {
-	const generate = useMutation({
-		mutationFn: generatePasskeyRegistration,
+	return useMutation({
+		mutationFn: async () => {
+			const optionsJSON = await generatePasskeyRegistration();
+			const credential = await startRegistration({ optionsJSON });
+			if (!(await verifyPasskeyRegistrationApi(credential)))
+				throw new Error("Could not add your passkey");
+		},
 	});
-
-	const verify = useMutation({
-		mutationFn: verifyPasskeyRegistrationApi,
-	});
-
-	return { generate, verify };
 };
