@@ -5,16 +5,23 @@ import {
 	userSignupSchema,
 	verifySignupSchema,
 } from "@nodebase/shared";
-import { startAuthentication } from "@simplewebauthn/browser";
+import {
+	browserSupportsWebAuthn,
+	browserSupportsWebAuthnAutofill,
+	startAuthentication,
+	WebAuthnAbortService,
+} from "@simplewebauthn/browser";
 import { isAxiosError } from "axios";
 import { Check, Circle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import {
 	initiatePasskeyAuth,
 	loginWithPassword,
+	startDiscoverablePasskeyAuth,
 	startEmailSignup,
+	verifyDiscoverablePasskeyAuth,
 	verifyEmailSignup,
 	verifyPasskeyAuth,
 } from "@/apis/auth";
@@ -35,6 +42,10 @@ const emptyFields = { email: "", password: "", code: "" };
 export function AccountAccess({ signup }: { signup: boolean }) {
 	const [challenge, setChallenge] = useState<string | null>();
 	const [passkey, setPasskey] = useState(false);
+	const [pickingPasskey, setPickingPasskey] = useState(false);
+	const [finishingAutofill, setFinishingAutofill] = useState(false);
+	const stopAutofill = useRef<() => void>(undefined);
+	const supportsPasskeys = browserSupportsWebAuthn();
 	const [resendWait, setResendWait] = useState(0);
 	const [resending, setResending] = useState(false);
 	const [message, setMessage] = useState("");
@@ -66,7 +77,102 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 		reValidateMode: "onSubmit",
 	});
 	const [email, password] = useWatch({ control, name: ["email", "password"] });
-	const busy = isSubmitting || resending;
+	const busy = isSubmitting || resending || pickingPasskey || finishingAutofill;
+
+	useEffect(() => {
+		if (
+			signup ||
+			passkey ||
+			pickingPasskey ||
+			isSubmitting ||
+			!supportsPasskeys
+		)
+			return;
+
+		const controller = new AbortController();
+		let waitingForPicker = false;
+		let refresh: number | undefined;
+
+		function cancelPicker() {
+			if (waitingForPicker) WebAuthnAbortService.cancelCeremony();
+			waitingForPicker = false;
+		}
+
+		async function listen() {
+			let selected = false;
+			let renewing = false;
+			try {
+				const optionsJSON = await startDiscoverablePasskeyAuth(
+					controller.signal,
+				);
+				if (controller.signal.aborted) return;
+
+				waitingForPicker = true;
+				// Renew the server challenge before its five-minute expiry.
+				refresh = window.setTimeout(() => {
+					renewing = true;
+					cancelPicker();
+				}, 270_000);
+				const credential = await startAuthentication({
+					optionsJSON,
+					useBrowserAutofill: true,
+				});
+				waitingForPicker = false;
+				window.clearTimeout(refresh);
+				if (controller.signal.aborted) return;
+
+				selected = true;
+				setFinishingAutofill(true);
+				clearErrors("root");
+				if (
+					!(await verifyDiscoverablePasskeyAuth(
+						optionsJSON.challenge,
+						credential,
+					))
+				)
+					throw new Error("Couldn't sign in with your passkey.");
+				if (!controller.signal.aborted) window.location.assign("/dashboard");
+			} catch {
+				if (controller.signal.aborted) return;
+				waitingForPicker = false;
+				window.clearTimeout(refresh);
+				if (selected) {
+					setFinishingAutofill(false);
+					setError("root.request", {
+						message:
+							"Couldn't sign in with that passkey. Try again or use your email.",
+					});
+				}
+				if (selected || renewing) refresh = window.setTimeout(listen, 0);
+			}
+		}
+
+		function stop() {
+			controller.abort();
+			window.clearTimeout(refresh);
+			cancelPicker();
+		}
+
+		stopAutofill.current = stop;
+		void browserSupportsWebAuthnAutofill()
+			.then((available) => {
+				if (available && !controller.signal.aborted) void listen();
+			})
+			.catch(() => {});
+
+		return () => {
+			stop();
+			stopAutofill.current = undefined;
+		};
+	}, [
+		signup,
+		passkey,
+		pickingPasskey,
+		isSubmitting,
+		supportsPasskeys,
+		clearErrors,
+		setError,
+	]);
 
 	useEffect(() => {
 		if (challenge !== undefined) setFocus(challenge ? "code" : "email");
@@ -90,7 +196,8 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 
 	const submit = handleSubmit(
 		async ({ email, password, code }) => {
-			if (resending) return;
+			if (resending || pickingPasskey || finishingAutofill) return;
+			stopAutofill.current?.();
 			await run(async () => {
 				if (signup && !challenge) {
 					await sendCode(email);
@@ -113,6 +220,34 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 		},
 		() => setMessage(""),
 	);
+
+	async function signInWithPasskey() {
+		if (busy) return;
+		stopAutofill.current?.();
+		setPickingPasskey(true);
+		try {
+			await run(async () => {
+				const optionsJSON = await startDiscoverablePasskeyAuth();
+				const credential = await startAuthentication({ optionsJSON }).catch(
+					() => {
+						throw new Error(
+							"Couldn't use a passkey. Try again or use your email.",
+						);
+					},
+				);
+				if (
+					!(await verifyDiscoverablePasskeyAuth(
+						optionsJSON.challenge,
+						credential,
+					))
+				)
+					throw new Error("Couldn't sign in with your passkey.");
+				window.location.assign("/dashboard");
+			});
+		} finally {
+			setPickingPasskey(false);
+		}
+	}
 
 	async function run(action: () => Promise<void>) {
 		clearErrors("root");
@@ -231,15 +366,29 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 								variant="outline"
 								disabled={busy}
 								className="min-h-11 w-full"
-								onClick={() =>
+								onClick={() => {
+									stopAutofill.current?.();
 									window.location.assign(
 										`${import.meta.env.VITE_API_URL}/auth/google`,
-									)
-								}
+									);
+								}}
 							>
 								<GoogleIcon width={20} height={20} />
 								Continue with Google
 							</Button>
+							{!signup && !passkey && supportsPasskeys && (
+								<Button
+									type="button"
+									variant="outline"
+									disabled={busy}
+									className="min-h-11 w-full"
+									onClick={() => void signInWithPasskey()}
+								>
+									{pickingPasskey
+										? "Waiting for device…"
+										: "Sign in with a passkey"}
+								</Button>
+							)}
 							<div className="flex items-center gap-3 text-xs text-muted-foreground">
 								<span className="flex-1 border-t" />
 								or
@@ -258,7 +407,11 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 							{...registerField("email")}
 							className="h-11 font-normal"
 							type="email"
-							autoComplete="username"
+							autoComplete={
+								!signup && !passkey && supportsPasskeys
+									? "username webauthn"
+									: "username"
+							}
 							required
 							maxLength={255}
 							readOnly={busy || !!challenge}
@@ -427,18 +580,19 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 										? "Continue with passkey"
 										: "Sign in"}
 					</Button>
-					{!signup && (
+					{!signup && supportsPasskeys && (
 						<Button
 							type="button"
 							variant="ghost"
 							className="min-h-11 w-full"
 							disabled={busy}
 							onClick={() => {
+								stopAutofill.current?.();
 								setPasskey(!passkey);
 								resetFields();
 							}}
 						>
-							{passkey ? "Use password instead" : "Use a passkey instead"}
+							{passkey ? "Back to sign-in" : "Use a passkey with your email"}
 						</Button>
 					)}
 				</form>

@@ -13,20 +13,8 @@ import createHttpError from "http-errors";
 import type { z } from "zod";
 import { setAuthCookies } from "@/utils/auth.utils.js";
 import { localAuth } from "@/utils/auth-mode.js";
+import { limitRequests } from "@/utils/auth-rate-limit.js";
 import { hashPassword, passwordMatches } from "@/utils/password.js";
-
-async function limitRequests(key: string, limit: number, seconds: number) {
-	const count = await redis.eval(
-		"local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return n",
-		1,
-		key,
-		seconds,
-	);
-	if (Number(count) > limit)
-		throw createHttpError.TooManyRequests(
-			"Too many attempts. Try again later.",
-		);
-}
 
 function codeDigest(challenge: string, code: string) {
 	const secret = process.env.JWT_secret;

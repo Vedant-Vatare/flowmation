@@ -53,6 +53,24 @@ export const verifyPasskeyAuth = async (
 	return res.data.verified;
 };
 
+export async function startDiscoverablePasskeyAuth(signal?: AbortSignal) {
+	const { data } = await api.post<{
+		options: PublicKeyCredentialRequestOptionsJSON;
+	}>("/auth/passkey/discoverable/initiate", undefined, { signal });
+	return data.options;
+}
+
+export async function verifyDiscoverablePasskeyAuth(
+	challenge: string,
+	credential: AuthenticationResponseJSON,
+) {
+	const { data } = await api.post<{ verified: boolean }>(
+		"/auth/passkey/discoverable/verify",
+		{ challenge, credential },
+	);
+	return data.verified;
+}
+
 export const generatePasskeyRegistration = async () => {
 	const res = await api.post<PublicKeyCredentialCreationOptionsJSON>(
 		"/auth/passkey/generate-registration",

@@ -6,6 +6,8 @@ import {
 } from "@nodebase/shared";
 import { Router, type Router as routerType } from "express";
 import {
+	discoverablePasskeyInitiate,
+	discoverablePasskeyVerify,
 	generatePasskeyRegistration,
 	getCurrentUser,
 	googleCallback,
@@ -52,6 +54,14 @@ if (!localAuth) {
 	router.get("/google/callback", asyncHandler(googleCallback));
 	router.post("/passkey/initiate", asyncHandler(passkeyInitiate));
 	router.post("/passkey/verify", asyncHandler(passkeyVerify));
+	router.post(
+		"/passkey/discoverable/initiate",
+		asyncHandler(discoverablePasskeyInitiate),
+	);
+	router.post(
+		"/passkey/discoverable/verify",
+		asyncHandler(discoverablePasskeyVerify),
+	);
 	router.post(
 		"/passkey/generate-registration",
 		authenticateUser,

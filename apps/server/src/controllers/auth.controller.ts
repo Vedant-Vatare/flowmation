@@ -22,6 +22,7 @@ import {
 	sessionCookieScope,
 	setAuthCookies,
 } from "@/utils/auth.utils.js";
+import { limitRequests } from "@/utils/auth-rate-limit.js";
 
 const getAuthConfig = () => {
 	const RP_NAME = process.env.RP_NAME;
@@ -389,8 +390,11 @@ export const googleCallback = async (req: Request, res: Response) => {
 };
 
 export const passkeyInitiate = async (req: Request, res: Response) => {
-	const email = req.body?.email;
-	if (!email) throw createHttpError.BadRequest("Email is required");
+	await limitRequests(`passkey:options:ip:${req.ip}`, 60, 300);
+	const parsedEmail = z.email().max(255).safeParse(req.body?.email);
+	if (!parsedEmail.success)
+		throw createHttpError.BadRequest("Enter a valid email address.");
+	const email = parsedEmail.data;
 
 	const { RP_ID } = getAuthConfig();
 	const userPasskeys = await db
@@ -416,8 +420,9 @@ export const passkeyInitiate = async (req: Request, res: Response) => {
 };
 
 export const passkeyVerify = async (req: Request, res: Response) => {
+	await limitRequests(`passkey:verify:ip:${req.ip}`, 60, 300);
 	const body = req.body;
-	if (!body?.id)
+	if (typeof body?.id !== "string" || !body.id)
 		throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
 	const expectedChallenge = req.cookies.passkey_auth_challenge;
 
@@ -441,32 +446,84 @@ export const passkeyVerify = async (req: Request, res: Response) => {
 	}
 };
 
+export const discoverablePasskeyInitiate = async (
+	req: Request,
+	res: Response,
+) => {
+	await limitRequests(`passkey:options:ip:${req.ip}`, 60, 300);
+	const { RP_ID } = getAuthConfig();
+	const options = await generateAuthenticationOptions({
+		rpID: RP_ID,
+		allowCredentials: [],
+		userVerification: "preferred",
+		timeout: 300_000,
+	});
+	const nonce = crypto.randomBytes(32).toString("base64url");
+	await redis.set(
+		`passkey:discoverable:${options.challenge}`,
+		nonce,
+		"EX",
+		300,
+	);
+	res.cookie(
+		`passkey_discoverable_${options.challenge}`,
+		nonce,
+		challengeCookieOpts,
+	);
+	return res.json({ options });
+};
+
+export const discoverablePasskeyVerify = async (
+	req: Request,
+	res: Response,
+) => {
+	await limitRequests(`passkey:verify:ip:${req.ip}`, 60, 300);
+	const { challenge, credential } = req.body ?? {};
+	if (
+		typeof challenge !== "string" ||
+		!/^[A-Za-z0-9_-]{43}$/.test(challenge) ||
+		typeof credential?.id !== "string" ||
+		typeof credential.response?.userHandle !== "string"
+	) {
+		throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
+	}
+	const cookieName = `passkey_discoverable_${challenge}`;
+	const nonce = req.cookies[cookieName];
+	const key = `passkey:discoverable:${challenge}`;
+	if (typeof nonce !== "string" || nonce !== (await redis.get(key))) {
+		throw createHttpError.BadRequest("Start passkey sign-in again.");
+	}
+	res.clearCookie(cookieName, clearCookieOpts);
+	if ((await redis.getdel(key)) !== nonce) {
+		throw createHttpError.BadRequest("Your passkey sign-in expired.");
+	}
+	return await handlePasskeyLogin(res, credential, challenge);
+};
+
 const handlePasskeyLogin = async (
 	res: Response,
 	body: AuthenticationResponseJSON,
 	expectedChallenge: string,
-	email: string,
+	email?: string,
 ) => {
 	const { RP_ID, ORIGIN } = getAuthConfig();
-	const [existingUser] = await db
-		.select()
-		.from(usersTable)
-		.where(eq(usersTable.email, email))
-		.limit(1);
-
-	if (!existingUser) {
-		throw createHttpError.NotFound("User not found");
-	}
-
-	const userPasskey = await db
-		.select()
+	const [match] = await db
+		.select({ passkey: passkeysTable, email: usersTable.email })
 		.from(passkeysTable)
+		.innerJoin(usersTable, eq(passkeysTable.userId, usersTable.id))
 		.where(eq(passkeysTable.credentialId, body.id))
 		.limit(1);
 
-	const passkey = userPasskey[0];
-	if (!passkey || passkey.userId !== existingUser.id) {
+	if (!match || (email !== undefined && match.email !== email)) {
 		throw createHttpError.BadRequest("The passkey doesn't match this account.");
+	}
+	const { passkey } = match;
+	if (email === undefined) {
+		const userHandle = body.response.userHandle;
+		const accountHandle = Buffer.from(passkey.userId).toString("base64url");
+		const legacyHandle = Buffer.from(match.email).toString("base64url");
+		if (userHandle !== accountHandle && userHandle !== legacyHandle)
+			throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
 	}
 
 	let verification: VerifiedAuthenticationResponse;
@@ -494,17 +551,23 @@ const handlePasskeyLogin = async (
 		throw createHttpError.BadRequest("Couldn't sign in with your passkey.");
 	}
 
-	await db
+	const [updated] = await db
 		.update(passkeysTable)
 		.set({
 			counter: authenticationInfo.newCounter,
 			lastUsedAt: new Date(),
 		})
-		.where(eq(passkeysTable.id, passkey.id));
+		.where(sql`${passkeysTable.id} = ${passkey.id} and (
+			${passkeysTable.counter} < ${authenticationInfo.newCounter}
+			or (${passkeysTable.counter} = 0 and ${authenticationInfo.newCounter} = 0)
+		)`)
+		.returning({ id: passkeysTable.id });
+	if (!updated)
+		throw createHttpError.BadRequest("Start passkey sign-in again.");
 
-	clearChallengeCookies(res);
+	if (email !== undefined) clearChallengeCookies(res);
 
-	const token = await createJWT({ userId: existingUser.id });
+	const token = await createJWT({ userId: passkey.userId });
 	setAuthCookies(res, token);
 
 	return res.status(200).json({ verified });
@@ -540,7 +603,7 @@ export const generatePasskeyRegistration = async (
 		attestationType: "none",
 		excludeCredentials: buildExcludeCredentials(userPasskeys),
 		authenticatorSelection: {
-			residentKey: "preferred",
+			residentKey: "required",
 			userVerification: "preferred",
 			authenticatorAttachment: "platform",
 		},
