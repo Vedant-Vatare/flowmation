@@ -3,6 +3,7 @@ import { verifyJWT } from "@nodebase/shared/utils";
 import type { NextFunction, Request, Response } from "express";
 import createHttpError from "http-errors";
 import { asyncHandler } from "./api.utils.js";
+import { authenticatedApiLimit } from "./api-rate-limits.js";
 import { localAuth } from "./auth-mode.js";
 
 export async function getLocalUsername(userId: string) {
@@ -35,7 +36,6 @@ export const authenticateUser = asyncHandler(
 		try {
 			const userCredentials = await verifyJWT(token);
 			res.locals.userId = userCredentials.userId;
-			next();
 		} catch (error: unknown) {
 			throw createHttpError.Unauthorized(
 				error instanceof Error && error.message === "Token expired"
@@ -43,6 +43,7 @@ export const authenticateUser = asyncHandler(
 					: "Sign in to continue.",
 			);
 		}
+		return authenticatedApiLimit(req, res, next);
 	},
 );
 
@@ -62,8 +63,6 @@ export const authenticateAdminUser = asyncHandler(
 			if (!isAdmin) throw createHttpError.Unauthorized("Authentication failed");
 
 			res.locals.userId = userId;
-
-			next();
 		} catch (error: unknown) {
 			if (error instanceof Error) {
 				if (error.message === "Token expired") {
@@ -75,6 +74,7 @@ export const authenticateAdminUser = asyncHandler(
 			}
 			throw createHttpError.Unauthorized("Authentication failed");
 		}
+		return authenticatedApiLimit(req, res, next);
 	},
 );
 

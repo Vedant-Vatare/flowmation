@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import APIRouterV1 from "@/routes/index.routes.js";
 import triggerRouter from "@/routes/trigger.routes.js";
+import { apiIpLimit, webhookIpLimit } from "@/utils/api-rate-limits.js";
 import { errorHandler, RequestTimeOutHandler } from "./utils/api.utils.js";
 
 const app = express();
@@ -25,12 +26,15 @@ app.use(
 	cors({
 		origin: process.env.CLIENT_URL,
 		credentials: true,
+		exposedHeaders: ["RateLimit", "RateLimit-Policy", "Retry-After"],
 	}),
 );
 
 app.use(cookieParser());
 app.use(RequestTimeOutHandler);
 
+app.use("/api/v1", apiIpLimit);
+app.use(["/api/v1/triggers", "/api/v1/webhooks"], webhookIpLimit);
 app.use("/api/v1/triggers", triggerRouter);
 
 app.use(express.json({ limit: "10mb" }));

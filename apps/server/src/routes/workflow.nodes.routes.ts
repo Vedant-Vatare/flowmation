@@ -9,6 +9,7 @@ import {
 	updateNodesPositions,
 } from "@/controllers/workflow.nodes.controller.js";
 import { asyncHandler, validateRequest } from "@/utils/api.utils.js";
+import { workflowEditLimit } from "@/utils/api-rate-limits.js";
 import { authenticateUser } from "@/utils/auth.utils.js";
 import {
 	validateNodeMiddleware,
@@ -17,7 +18,7 @@ import {
 
 const router = Router() as RouterType;
 
-router.use(authenticateUser);
+router.use(authenticateUser, workflowEditLimit);
 
 router.post("/", validateNodeMiddleware, asyncHandler(addNodeInWorkflow));
 router.post(
