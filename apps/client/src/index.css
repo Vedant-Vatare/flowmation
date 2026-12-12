@@ -18,7 +18,11 @@
 	--main-header-height: 3.5rem;
 	--main-content-level-height: calc(100svh - var(--main-header-height));
 	--radius: 0.625rem;
+}
 
+/* The landing page embeds editor controls on a permanently light canvas. */
+:root,
+:where(.fm) {
 	--background: oklch(0.962 0.004 285);
 	--foreground: oklch(0.27 0.01 285);
 
