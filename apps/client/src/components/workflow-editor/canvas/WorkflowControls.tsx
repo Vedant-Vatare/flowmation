@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { NodeIdsWithPosition, WorkflowConnection } from "@nodebase/shared";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { useReactFlow, useViewport } from "@xyflow/react";
-import { Maximize2, Minus, Play, Plus, Waypoints } from "lucide-react";
+import { Maximize2, Minus, Plus, Waypoints } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +21,6 @@ import type { WorkflowCanvasNode } from "@/constants/nodes";
 import { useDebounce } from "@/hooks/debounce";
 import { readCachedSnapshot } from "@/hooks/useCanvasHistoryRecorder";
 import { useTestWorkflowExecution } from "@/hooks/useWorkflow";
-import { cn } from "@/lib/utils";
 import {
 	useUpdateNodesPositions,
 	useWorkflowNodesQuery,
@@ -43,34 +42,7 @@ import { layoutWorkflowNodes } from "@/utils/nodes/layout";
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 150;
 
-function ControlButton({
-	children,
-	onClick,
-	title,
-	disabled,
-	className,
-}: {
-	children: React.ReactNode;
-	onClick?: () => void;
-	title?: string;
-	disabled?: boolean;
-	className?: string;
-}) {
-	return (
-		<button
-			type="button"
-			className={cn(
-				"wf-control-btn inline-flex size-7 items-center justify-center rounded-md border-none bg-transparent p-0 text-foreground cursor-pointer transition-[background,color] duration-150 ease-out outline-none disabled:pointer-events-none disabled:opacity-40",
-				className,
-			)}
-			onClick={onClick}
-			title={title}
-			disabled={disabled}
-		>
-			{children}
-		</button>
-	);
-}
+import { ControlButton, TestButton } from "./CanvasButtons";
 
 const ZoomControls = () => {
 	const { workflowId } = Route.useParams();
@@ -535,22 +507,13 @@ const TestWorkflowButton = () => {
 	};
 
 	return (
-		<Button
-			variant="outline"
-			size="sm"
-			className="gap-2 border-border bg-card text-card-foreground shadow-none hover:bg-muted hover:text-foreground dark:bg-card dark:hover:bg-muted"
-			aria-pressed={isSelectingTrigger}
-			onClick={handleExecute}
-			disabled={isPending}
-			title="Run this workflow once to test it"
-			type="button"
-		>
-			<Play className="size-3.5 text-primary" />
-			{isPending ? "Running…" : "Test workflow"}
-		</Button>
+		<TestButton
+			isPending={isPending}
+			handleExecute={handleExecute}
+			isSelectingTrigger={isSelectingTrigger}
+		/>
 	);
 };
-
 const LiveLogsButton = () => {
 	const showLiveExecutionPanel = useWorkflowExecutionStore(
 		(s) => s.showLiveExecutionPanel,

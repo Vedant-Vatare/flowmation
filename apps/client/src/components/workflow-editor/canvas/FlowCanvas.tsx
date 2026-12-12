@@ -44,6 +44,7 @@ export type FlowCanvasProps = {
 	nodes: WorkflowCanvasNode[];
 	edges: Edge[];
 	editable?: boolean;
+	embeddedPreview?: boolean;
 	previewSelectable?: boolean;
 	fitView?: boolean;
 	fitViewOptions?: typeof fitViewOptions;
@@ -71,6 +72,7 @@ export const FlowCanvas = ({
 	nodes,
 	edges,
 	editable = true,
+	embeddedPreview = false,
 	previewSelectable = false,
 	fitView = false,
 	fitViewOptions: fitViewOptionsProp,
@@ -122,8 +124,16 @@ export const FlowCanvas = ({
 
 	return (
 		<ReactFlow
-			defaultNodes={nodes}
-			defaultEdges={edges}
+			{...(embeddedPreview
+				? {
+						nodes,
+						edges,
+						zoomOnScroll: false,
+						preventScrolling: false,
+						zoomOnDoubleClick: false,
+						zoomOnPinch: false,
+					}
+				: { defaultNodes: nodes, defaultEdges: edges })}
 			nodeTypes={nodeTypes}
 			edgeTypes={edgeTypes}
 			proOptions={{ hideAttribution: true }}

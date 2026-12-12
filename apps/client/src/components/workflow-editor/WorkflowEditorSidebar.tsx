@@ -5,18 +5,11 @@ import type {
 } from "@nodebase/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNodes, useReactFlow } from "@xyflow/react";
-import {
-	ChevronLeft,
-	ChevronRight,
-	PanelRightOpen,
-	SearchIcon,
-	XIcon,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, PanelRightOpen } from "lucide-react";
 import { memo, useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { insertWorkflowNodeApi } from "@/apis/userWorkflow";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
 	Sidebar,
 	SidebarContent,
@@ -34,7 +27,7 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { NodeUI, WorkflowCanvasNode } from "@/constants/nodes";
+import type { WorkflowCanvasNode } from "@/constants/nodes";
 import { useSortedNodes } from "@/hooks/nodes";
 import {
 	useAddWorkflowNode,
@@ -49,85 +42,13 @@ import {
 import {
 	createCanvasNode,
 	createWorkflowNode,
-	getNodeUI,
 	getUniqueNodeName,
 } from "@/utils/nodes/nodes.utils";
 import { resolveCollisions } from "@/utils/resolve-collisions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { NodeItem, SearchNode } from "./NodePicker";
 import { NodeEditor } from "./node-editor/NodeEditor";
 import { WorkflowLogs } from "./WorkflowLogs";
-
-const NodeItem = ({
-	node,
-	onClick,
-}: {
-	node: BaseNode;
-	onClick: () => void;
-}) => {
-	const ui: NodeUI = getNodeUI(node.task);
-	const Icon = ui.icon;
-
-	return (
-		<button
-			type="button"
-			className="flex gap-2 items-center w-full cursor-pointer"
-			onClick={onClick}
-		>
-			<div
-				className="size-6 p-0.5 rounded-sm shrink-0 flex items-center justify-center"
-				style={{ background: ui.iconBackground ?? ui.background }}
-			>
-				{ui.branded ? (
-					<Icon className="size-5 rounded-sm shrink-0" />
-				) : (
-					<Icon
-						className="size-5 p-0.5 rounded-sm shrink-0"
-						style={{ color: ui.color ?? "currentColor" }}
-					/>
-				)}
-			</div>
-			<span className="capitalize">{node.name}</span>
-		</button>
-	);
-};
-
-const SearchNode = ({ onChange }: { onChange: (query: string) => void }) => {
-	const [query, setQuery] = useState("");
-
-	const handleChange = useCallback(
-		(value: string) => {
-			setQuery(value);
-			onChange(value);
-		},
-		[onChange],
-	);
-
-	return (
-		<div className="px-3 pb-2 group">
-			<div className="relative">
-				<SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none group-focus-within:text-foreground transition-colors" />
-				<Input
-					value={query}
-					onChange={(e) => handleChange(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Escape") handleChange("");
-					}}
-					placeholder="Search nodes"
-					className="h-8 pl-8 pr-7 text-sm rounded-[10px] bg-muted border-2 border-transparent shadow-none ring-0 focus-visible:ring-0 placeholder:text-muted-foreground/60 hover:bg-secondary/60 focus-visible:bg-secondary/80 focus-visible:border-white/80 transition-colors"
-				/>
-				{query && (
-					<button
-						type="button"
-						onClick={() => handleChange("")}
-						className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-					>
-						<XIcon className="size-3.5" />
-					</button>
-				)}
-			</div>
-		</div>
-	);
-};
 
 const NodeGroupSkeleton = ({
 	label,
