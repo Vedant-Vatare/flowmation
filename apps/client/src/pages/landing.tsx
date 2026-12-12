@@ -1,13 +1,12 @@
-import { Features } from "@/components/landing/Features";
-import { HeroPanel } from "@/components/landing/HeroPanel";
 import { ArrowDown, ArrowRight, Menu, X } from "lucide-react";
 import { Footer } from "@/components/landing/Footer";
 import { Pricing } from "@/components/landing/Pricing";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Integrations } from "@/components/landing/Integrations";
 import { TicketRun } from "@/components/landing/TicketRun";
 import "@/components/landing/landing.css";
 
+const Showcase = lazy(() => import("@/components/landing/Showcase"));
 const repo = "https://github.com/Vedant-Vatare/flowmation";
 const links = [
 	["Product", "#product"],
@@ -125,9 +124,13 @@ export function LandingPage() {
 			<Navigation />
 			<main>
 				<Intro scenario={scenario} change={change} />
-				<section id="product"><HeroPanel /></section>
-				<Features />
-				<Integrations />
+				<Suspense
+					fallback={<div className="fm-loading">Loading workflow preview…</div>}
+				>
+					<Showcase scenario={scenario} change={change}>
+						<Integrations />
+					</Showcase>
+				</Suspense>
 				<Pricing />
 				<Footer />
 			</main>
