@@ -1,12 +1,13 @@
 import { ArrowDown, ArrowRight, Menu, X } from "lucide-react";
 import { useInView } from "motion/react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { FooterLinks, repo } from "@/components/landing/Footer";
 import { Integrations } from "@/components/landing/Integrations";
 import { TicketRun } from "@/components/landing/TicketRun";
+import { Button } from "@/components/ui/button";
 import "@/components/landing/landing.css";
 
 const Showcase = lazy(() => import("@/components/landing/Showcase"));
-const repo = "https://github.com/Vedant-Vatare/flowmation";
 const links = [
 	["Product", "#product"],
 	["Templates", "/templates"],
@@ -28,10 +29,17 @@ function Brand() {
 }
 function Signup({ short = false }) {
 	return (
-		<a className="fm-button" href="/auth/signup">
-			{short ? "Start free" : "Start building for free"}
-			<ArrowRight size={18} />
-		</a>
+		<Button
+			asChild
+			variant="primary"
+			size={short ? "compact" : "cta"}
+			className="fm-button"
+		>
+			<a href="/auth/signup">
+				{short ? "Start free" : "Start building for free"}
+				<ArrowRight size={18} />
+			</a>
+		</Button>
 	);
 }
 function Navigation() {
@@ -92,13 +100,14 @@ function Intro({
 		<section className="fm-width fm-intro">
 			<div>
 				<h1>
-					Your AI can do
+					Connect your apps.
 					<br />
-					more than <em>reply.</em>
+					<em>Automate</em> your work.
 				</h1>
 				<p>
-					Build workflows on a visual canvas. Let AI flag urgent tickets, score
-					sales leads or turn meeting notes into follow-up emails.
+					Build workflows visually across apps, APIs and databases. Set a
+					trigger, connect the steps and test the whole flow before it goes
+					live.
 				</p>
 				<div className="fm-actions">
 					<Signup />
@@ -149,8 +158,8 @@ function Closing() {
 						<h3>Flowmation Cloud</h3>
 						<strong>Free</strong>
 						<p>
-							Unlimited workflows, all integrations and real-time execution
-							logs. Community support included.
+							Run workflows on Flowmation Cloud without managing a server.
+							Follow each step in real time with execution logs.
 						</p>
 						<Signup short />
 					</article>
@@ -161,9 +170,16 @@ function Closing() {
 							Run Flowmation on your machine or server. Connect your own
 							accounts and keep control of your data.
 						</p>
-						<a className="fm-button" href={`${repo}#self-host-with-docker`}>
-							Installation guide <ArrowRight size={18} />
-						</a>
+						<Button
+							asChild
+							variant="primary"
+							size="compact"
+							className="fm-button"
+						>
+							<a href={`${repo}#self-host-with-docker`}>
+								Installation guide <ArrowRight size={18} />
+							</a>
+						</Button>
 					</article>
 				</div>
 			</section>
@@ -193,11 +209,7 @@ function Closing() {
 					</div>
 					<div className="fm-bottom">
 						<span>© {new Date().getFullYear()} Flowmation</span>
-						{[...links, ["Privacy", "/privacy"]].map(([name, url]) => (
-							<a key={name} href={url}>
-								{name}
-							</a>
-						))}
+						<FooterLinks />
 					</div>
 					<FooterWordmark />
 				</div>

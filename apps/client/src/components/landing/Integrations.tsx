@@ -1,6 +1,12 @@
-import type { FC, SVGProps } from "react";
-import CalcomIcon from "@/assets/icons/nodes/calcom.svg?react";
-import CalendlyIcon from "@/assets/icons/nodes/calendly.svg?react";
+import {
+	type MotionValue,
+	motion,
+	useInView,
+	useScroll,
+	useTransform,
+} from "motion/react";
+import type { CSSProperties } from "react";
+import { useRef } from "react";
 import ChatgptIcon from "@/assets/icons/nodes/chatgpt.svg?react";
 import DiscordIcon from "@/assets/icons/nodes/discord.svg?react";
 import DropboxIcon from "@/assets/icons/nodes/dropbox.svg?react";
@@ -13,109 +19,102 @@ import HubspotIcon from "@/assets/icons/nodes/hubspot.svg?react";
 import JiraIcon from "@/assets/icons/nodes/jira.svg?react";
 import LinearIcon from "@/assets/icons/nodes/linear.svg?react";
 import NotionIcon from "@/assets/icons/nodes/notion.svg?react";
-import PostgresqlIcon from "@/assets/icons/nodes/postgresql.svg?react";
-import RazorpayIcon from "@/assets/icons/nodes/razorpay.svg?react";
 import SlackIcon from "@/assets/icons/nodes/slack.svg?react";
 import TelegramIcon from "@/assets/icons/nodes/telegram.svg?react";
 
-type Integration = {
-	icon: FC<SVGProps<SVGSVGElement>>;
-	name: string;
-	color: string;
-};
-
-const icons: Integration[] = [
-	{ icon: GmailIcon, name: "Gmail", color: "#EA4335" },
-	{ icon: SlackIcon, name: "Slack", color: "#E01E5A" },
-	{ icon: GithubIcon, name: "GitHub", color: "#fff" },
-	{ icon: NotionIcon, name: "Notion", color: "#fff" },
-	{ icon: DiscordIcon, name: "Discord", color: "#5865F2" },
-	{ icon: ChatgptIcon, name: "ChatGPT", color: "#10A37F" },
-	{ icon: LinearIcon, name: "Linear", color: "#5E6AD2" },
-	{ icon: GoogleSheetsIcon, name: "Google Sheets", color: "#34A853" },
-	{ icon: GoogleDriveIcon, name: "Google Drive", color: "#4285F4" },
-	{ icon: GoogleCalendarIcon, name: "Google Calendar", color: "#4285F4" },
-	{ icon: TelegramIcon, name: "Telegram", color: "#26A5E4" },
-	{ icon: JiraIcon, name: "Jira", color: "#0052CC" },
-	{ icon: HubspotIcon, name: "HubSpot", color: "#FF7A59" },
-	{ icon: CalendlyIcon, name: "Calendly", color: "#006BFF" },
-	{ icon: RazorpayIcon, name: "Razorpay", color: "#3399FF" },
-	{ icon: CalcomIcon, name: "Cal.com", color: "#3B82F6" },
-	{ icon: DropboxIcon, name: "Dropbox", color: "#0061FF" },
-	{ icon: PostgresqlIcon, name: "PostgreSQL", color: "#4169E1" },
+// Clockwise dealing order. Offsets are percentages from the center of the stage.
+const apps = [
+	{ Icon: GmailIcon, x: -39, y: -30, size: 1, phone: [-36, -32] },
+	{ Icon: GithubIcon, x: -23, y: -23, size: 0.88, phone: [-12, -39] },
+	{ Icon: GoogleCalendarIcon, x: -7, y: -38, size: 1.24 },
+	{ Icon: SlackIcon, x: 18, y: -30, size: 1, phone: [16, -30] },
+	{ Icon: NotionIcon, x: 37, y: -36, size: 0.87, phone: [37, -39] },
+	{ Icon: GoogleDriveIcon, x: 31, y: -12, size: 0.88 },
+	{ Icon: DiscordIcon, x: 42, y: 3, size: 1.05, phone: [40, -19] },
+	{ Icon: TelegramIcon, x: 34, y: 25, size: 0.94, phone: [37, 27] },
+	{ Icon: GoogleSheetsIcon, x: 19, y: 36, size: 0.87, phone: [13, 38] },
+	{ Icon: DropboxIcon, x: -1, y: 37, size: 0.89, phone: [-10, 29] },
+	{ Icon: HubspotIcon, x: -20, y: 38, size: 0.86 },
+	{ Icon: LinearIcon, x: -33, y: 24, size: 0.93, phone: [-36, 36] },
+	{ Icon: ChatgptIcon, x: -42, y: 7, size: 0.86, phone: [-39, 20] },
+	{ Icon: JiraIcon, x: -32, y: -8, size: 0.77 },
 ];
 
-import {
-	motion,
-	useReducedMotion,
-	useScroll,
-	useTransform,
-} from "motion/react";
-import { useRef } from "react";
-
-function point(i: number) {
-	const angle = i * 0.585;
-	const radius = 24 + i * 1.45;
-	return { x: 50 + radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
-}
-const track = Array.from({ length: (icons.length - 1) * 20 + 1 }, (_, n) => {
-	const { x, y } = point(n / 20);
-	return `${x},${y}`;
-}).join(" ");
-export function Integrations() {
-	const ref = useRef(null);
-	const { scrollYProgress } = useScroll({
-		target: ref,
-		offset: ["start end", "end start"],
-	});
-	const rotation = useTransform(scrollYProgress, [0, 1], [-75, 105]);
-	const inverse = useTransform(rotation, (v) => -v);
-	const reduce = useReducedMotion();
-	const reveal = useTransform(scrollYProgress, [0.28, 0.39], [0, 1]);
-	const end = useTransform(scrollYProgress, [0.39, 0.47], [0, 1]);
+function Statistic({
+	progress,
+	start,
+	label,
+}: {
+	progress: MotionValue<number>;
+	start: number;
+	label: string;
+}) {
+	const opacity = useTransform(progress, [start, start + 0.25], [0.08, 1]);
+	const y = useTransform(progress, [start, start + 0.28], ["42%", "0%"]);
 	return (
-		<section id="integrations" className="fm-spiral" ref={ref}>
-			<div>
-				<motion.div
-					className="fm-orbit"
-					aria-hidden="true"
-					style={reduce ? {} : { rotate: rotation }}
-				>
-					<svg aria-hidden="true" className="fm-track" viewBox="0 0 100 100">
-						<polyline
-							points={track}
-							stroke="currentColor"
-							strokeWidth=".15"
-							strokeDasharray=".35 .55"
-							fill="none"
-						/>
-					</svg>
-					{icons.map(({ name, icon: Icon, color }, i) => {
-						const { x, y } = point(i);
-						return (
-							<motion.span
-								key={name}
-								style={{
-									left: `${x}%`,
-									top: `${y}%`,
-									rotate: reduce ? 0 : inverse,
-									color: color === "#fff" ? "#222133" : color,
-									width: `${6 + i * 0.21}%`,
-								}}
-							>
-								<Icon />
-							</motion.span>
-						);
-					})}
-				</motion.div>
+		<motion.strong
+			style={
+				{
+					"--reveal": opacity,
+					"--lift": y,
+				} as import("motion/react").MotionStyle
+			}
+		>
+			{label}
+		</motion.strong>
+	);
+}
+
+export function Integrations() {
+	const section = useRef<HTMLElement>(null);
+	const stage = useRef<HTMLDivElement>(null);
+	const entered = useInView(stage, { once: true, amount: 0.48 });
+	const { scrollYProgress } = useScroll({
+		target: section,
+		offset: ["start 0.22", "end end"],
+	});
+	return (
+		<section
+			id="integrations"
+			className="fm-integrations"
+			ref={section}
+			aria-labelledby="integration-title"
+		>
+			<div className="fm-deck" ref={stage} data-entered={entered}>
+				<div className="fm-apps" aria-hidden="true">
+					{apps.map(({ Icon, x, y, size, phone }, i) => (
+						<span
+							key={x}
+							data-mobile={!!phone}
+							style={
+								{
+									"--x": `${x}cqw`,
+									"--y": `${y}cqh`,
+									"--mobile-x": `${phone?.[0] ?? x}cqw`,
+									"--mobile-y": `${phone?.[1] ?? y}cqh`,
+									"--size": size,
+									"--delay": `${i * 55}ms`,
+									"--drift": `${(i % 2 ? 1 : -1) * (4 + (i % 4))}px`,
+								} as CSSProperties
+							}
+						>
+							<Icon />
+						</span>
+					))}
+				</div>
 				<div className="fm-stats">
-					<h2>55+ nodes</h2>
-					<motion.strong style={reduce ? {} : { opacity: reveal }}>
-						100+ templates
-					</motion.strong>
-					<motion.p style={reduce ? {} : { opacity: end }}>
-						Your tools. One workflow.
-					</motion.p>
+					<h2 id="integration-title">Build with Flowmation</h2>
+					<Statistic label="55+ nodes" progress={scrollYProgress} start={0} />
+					<Statistic
+						label="100+ templates"
+						progress={scrollYProgress}
+						start={0.28}
+					/>
+					<Statistic
+						label="One visual canvas"
+						progress={scrollYProgress}
+						start={0.56}
+					/>
 					<a href="/templates">Explore templates →</a>
 				</div>
 			</div>
