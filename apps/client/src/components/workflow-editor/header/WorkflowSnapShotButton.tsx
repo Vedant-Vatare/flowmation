@@ -110,9 +110,8 @@ export const WorkflowSnapShotButton = () => {
 	if (!isPublished) {
 		return (
 			<Button
-				variant="default"
-				size="sm"
-				className="min-w-30 gap-2"
+				variant="primary"
+				className="h-8 min-w-30 gap-2"
 				disabled={isLoading}
 				type="button"
 				onClick={handlePublish}
@@ -126,21 +125,15 @@ export const WorkflowSnapShotButton = () => {
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<Button
-					variant={publishedClean ? "ghost" : "outline"}
-					size="sm"
-					className={`min-w-30 gap-2 ${
-						publishedClean
-							? "text-muted-foreground hover:text-foreground"
-							: "border-border text-muted-foreground hover:bg-muted"
+					variant={publishedClean ? "ghost" : "primary"}
+					className={`h-8 min-w-30 gap-2 ${
+						publishedClean ? "text-muted-foreground hover:text-foreground" : ""
 					}`}
 					disabled={isLoading}
 					type="button"
 				>
 					{getButtonContent()}
-					<HugeiconsIcon
-						icon={ChevronDown}
-						className="size-3.5 text-muted-foreground"
-					/>
+					<HugeiconsIcon icon={ChevronDown} className="size-3.5" />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">

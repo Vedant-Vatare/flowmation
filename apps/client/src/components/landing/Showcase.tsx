@@ -5,6 +5,7 @@ import {
 	useViewport,
 } from "@xyflow/react";
 import { type ReactNode, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import "@xyflow/react/dist/style.css";
 import {
 	ArrowRight,
@@ -389,14 +390,16 @@ function TestExample() {
 						? "Testing with #support…"
 						: "Success. Alert delivered to #support."}
 			</output>
-			<button
+			<Button
+				variant="primary"
+				size="compact"
 				type="button"
 				disabled={running}
 				className="fm-button"
 				onClick={start}
 			>
 				{step < 0 ? "Fix channel and retry" : "Test again"}
-			</button>
+			</Button>
 		</div>
 	);
 }
@@ -458,9 +461,11 @@ function TemplateExample() {
 					</p>
 				</>
 			)}
-			<a className="fm-button" href="/templates">
-				Browse templates <ArrowRight size={16} />
-			</a>
+			<Button asChild variant="primary" size="compact" className="fm-button">
+				<a href="/templates">
+					Browse templates <ArrowRight size={16} />
+				</a>
+			</Button>
 		</div>
 	);
 }

@@ -155,6 +155,7 @@ export const Dashboard = ({ enrollment }: { enrollment?: ReactNode }) => {
 				<div className="flex flex-wrap items-center gap-2">
 					<WorkflowImportButton />
 					<Button
+						variant="primary"
 						onClick={handleCreateWorkflow}
 						disabled={!userWorkflows || isCreating}
 						aria-busy={isCreating}
