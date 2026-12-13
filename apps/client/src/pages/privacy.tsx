@@ -4,14 +4,17 @@ import { Navbar } from "@/components/landing/Navbar";
 export function PrivacyPolicy() {
 	return (
 		<div className="min-h-screen bg-sidebar overflow-x-hidden">
-			<Navbar />
+			<Navbar showLandingLinks={false} />
 			<main className="pt-28 pb-20">
 				<div className="mx-auto max-w-3xl px-6">
 					<h1 className="text-3xl font-semibold text-foreground mb-2">
 						Privacy Policy
 					</h1>
 					<p className="text-sm text-muted-foreground mb-8">
-						Last updated: June 20, 2026
+						Last updated: December 13, 2026 ·{" "}
+						<a className="underline" href="/terms">
+							Terms of Use
+						</a>
 					</p>
 
 					<div className="space-y-8 text-[15px] leading-relaxed text-muted-foreground">
@@ -28,9 +31,21 @@ export function PrivacyPolicy() {
 								the "Service").
 							</p>
 							<p className="mt-3">
-								By using the Service, you agree to the collection and use of
-								information in accordance with this policy. If you do not agree
-								with the terms of this policy, please do not access the Service.
+								This notice explains data handling. The{" "}
+								<a className="underline" href="/terms">
+									Terms of Use
+								</a>{" "}
+								cover your responsibilities and limits on liability.
+								Acknowledging this notice does not waive privacy rights or
+								provide consent for unrelated processing.
+							</p>
+							<p className="mt-3">
+								<strong>Self-hosting.</strong> Your installation operator
+								controls the database, access, backups, logs and retention.
+								Contact that operator about your data. Installing Flowmation
+								does not itself give the project maintainers access to your
+								database. Integrations can still send data outside your
+								installation.
 							</p>
 						</section>
 
@@ -50,8 +65,8 @@ export function PrivacyPolicy() {
 								<li>Email address</li>
 								<li>Name</li>
 								<li>
-									Authentication credentials (passkey credentials, or Google
-									OAuth profile information)
+									Authentication information (password hashes, local usernames,
+									passkey public keys or Google OAuth profile information)
 								</li>
 							</ul>
 
@@ -61,8 +76,8 @@ export function PrivacyPolicy() {
 							<p>
 								We store the workflows you create, including node
 								configurations, connections, execution history, and output data.
-								This data is stored securely in our database and is associated
-								with your account.
+								Execution logs may contain personal data or secrets from inputs
+								and outputs. Avoid including unnecessary sensitive information.
 							</p>
 
 							<h3 className="text-base font-medium text-foreground mt-4 mb-2">
@@ -141,7 +156,10 @@ export function PrivacyPolicy() {
 									configure a workflow to interact with a third-party service
 									(e.g., sending an email, posting to Slack), data is
 									transmitted to that service as directed by your workflow
-									configuration.
+									configuration. This includes prompts and content sent to AI
+									providers. Each provider applies its own privacy and retention
+									policies. Removing a connection does not delete data
+									previously sent to that provider.
 								</li>
 								<li>
 									<strong>For legal compliance:</strong> We may disclose your
@@ -194,8 +212,7 @@ export function PrivacyPolicy() {
 									revoke access or delete your account.
 								</li>
 								<li>
-									<strong>Session cookies:</strong> Expire after 14 days of
-									inactivity.
+									<strong>Session cookies:</strong> Are set for up to 14 days.
 								</li>
 							</ul>
 						</section>
@@ -269,9 +286,8 @@ export function PrivacyPolicy() {
 							<p>
 								We may update this Privacy Policy from time to time. We will
 								notify you of any material changes by posting the new policy on
-								this page and updating the "Last updated" date at the top. Your
-								continued use of the Service after any changes constitutes
-								acceptance of the updated policy.
+								this page and updating the "Last updated" date at the top. We
+								will request separate consent where required by law.
 							</p>
 						</section>
 

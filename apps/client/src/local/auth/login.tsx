@@ -3,6 +3,7 @@ import { localLoginSchema } from "@nodebase/shared";
 import { useForm } from "react-hook-form";
 import api from "@/apis/axios";
 import BrandIcon from "@/assets/icons/flowmation_logo_light.svg";
+import { LegalLinks } from "@/components/LegalLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getErrorMessage } from "@/utils/error";
@@ -100,6 +101,7 @@ export function LocalLogin() {
 				<Button type="submit" disabled={isSubmitting} className="min-h-11">
 					{isSubmitting ? "Signing in…" : "Sign in"}
 				</Button>
+				<LegalLinks />
 			</form>
 		</main>
 	);

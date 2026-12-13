@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as MainLayoutRouteImport } from './routes/_mainLayout'
@@ -27,6 +28,11 @@ import { Route as MainLayoutSettingsSecurityRouteImport } from './routes/_mainLa
 import { Route as MainLayoutSettingsCredentialsRouteImport } from './routes/_mainLayout/settings/credentials'
 import { Route as MainLayoutSettingsAppearanceRouteImport } from './routes/_mainLayout/settings/appearance'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplatesRoute = TemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
   '/templates': typeof TemplatesRouteWithChildren
+  '/terms': typeof TermsRoute
   '/dashboard': typeof MainLayoutDashboardRoute
   '/logs': typeof MainLayoutLogsRoute
   '/settings': typeof MainLayoutSettingsRouteWithChildren
@@ -137,6 +144,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/dashboard': typeof MainLayoutDashboardRoute
   '/logs': typeof MainLayoutLogsRoute
   '/auth/login': typeof AuthLoginRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/_mainLayout': typeof MainLayoutRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/templates': typeof TemplatesRouteWithChildren
+  '/terms': typeof TermsRoute
   '/_mainLayout/dashboard': typeof MainLayoutDashboardRoute
   '/_mainLayout/logs': typeof MainLayoutLogsRoute
   '/_mainLayout/settings': typeof MainLayoutSettingsRouteWithChildren
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/'
     | '/privacy'
     | '/templates'
+    | '/terms'
     | '/dashboard'
     | '/logs'
     | '/settings'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/privacy'
+    | '/terms'
     | '/dashboard'
     | '/logs'
     | '/auth/login'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_mainLayout'
     | '/privacy'
     | '/templates'
+    | '/terms'
     | '/_mainLayout/dashboard'
     | '/_mainLayout/logs'
     | '/_mainLayout/settings'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   MainLayoutRoute: typeof MainLayoutRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TemplatesRoute: typeof TemplatesRouteWithChildren
+  TermsRoute: typeof TermsRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthSignupRoute: typeof AuthSignupRoute
   LocalAuthLoginRoute: typeof LocalAuthLoginRoute
@@ -238,6 +251,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/templates': {
       id: '/templates'
       path: '/templates'
@@ -414,6 +434,7 @@ const rootRouteChildren: RootRouteChildren = {
   MainLayoutRoute: MainLayoutRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TemplatesRoute: TemplatesRouteWithChildren,
+  TermsRoute: TermsRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthSignupRoute: AuthSignupRoute,
   LocalAuthLoginRoute: LocalAuthLoginRoute,

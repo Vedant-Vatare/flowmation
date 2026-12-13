@@ -3,6 +3,7 @@ export const repo = "https://github.com/Vedant-Vatare/flowmation";
 const footerLinks = [
 	["Templates", "/templates"],
 	["GitHub", repo],
+	["Terms", "/terms"],
 	["Privacy", "/privacy"],
 ] as const;
 

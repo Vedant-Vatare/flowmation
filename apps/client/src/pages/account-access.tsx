@@ -27,6 +27,7 @@ import {
 } from "@/apis/auth";
 import BrandIcon from "@/assets/icons/flowmation_logo_light.svg";
 import GoogleIcon from "@/assets/icons/nodes/google.svg?react";
+import { LegalLinks } from "@/components/LegalLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -597,6 +598,7 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 							{passkey ? "Back to sign-in" : "Use a passkey with your email"}
 						</Button>
 					)}
+					<LegalLinks />
 				</form>
 				<p className="mt-4 text-center text-sm text-muted-foreground">
 					{signup ? "Already have an account?" : "New to Flowmation?"}{" "}

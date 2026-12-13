@@ -6,6 +6,8 @@ Flowmation is a visual workflow automation app for connecting apps, APIs, and da
 
 ## Self-host with Docker
 
+Review the [Terms of Use](https://flowmation.tech/terms) and [Privacy Policy](https://flowmation.tech/privacy) before deploying. You manage access, updates, secrets and backups. Workflows can change external accounts and incur charges even during tests.
+
 Start Docker and run the installer. On Windows, use Git Bash.
 
 ```sh
