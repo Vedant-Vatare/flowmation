@@ -26,6 +26,11 @@ export type NodeFieldProps = {
 	register: UseFormRegister<Record<string, unknown>>;
 	control: Control<Record<string, unknown>>;
 	currentNodeId: string;
+	InputAction?: React.ComponentType<{
+		control: Control<Record<string, unknown>>;
+		value: string;
+		onSelect: (value: string) => void;
+	}>;
 };
 
 export type OptionItem = { label: string; value: unknown };
@@ -110,7 +115,11 @@ const ExpressionController = ({
 	control,
 	currentNodeId,
 	multiline = false,
-}: Pick<NodeFieldProps, "field" | "control" | "currentNodeId"> & {
+	InputAction,
+}: Pick<
+	NodeFieldProps,
+	"field" | "control" | "currentNodeId" | "InputAction"
+> & {
 	multiline?: boolean;
 }) => {
 	const [isEditingExpr, setIsEditingExpr] = useState(false);
@@ -126,23 +135,41 @@ const ExpressionController = ({
 					formField.onChange(nextValue);
 				};
 
+				const input = (
+					<ExpressionInput
+						id={field.name}
+						invalid={!!error && !isEditingExpr}
+						value={inputValue}
+						onChange={handleChange}
+						currentNodeId={currentNodeId}
+						multiline={multiline}
+						placeholder={String(field.placeholder ?? field.default ?? "")}
+						className="bg-muted/50"
+						setIsEditingExpr={setIsEditingExpr}
+					/>
+				);
+
 				return (
 					<FieldWrapper
 						field={field}
 						error={isEditingExpr ? undefined : error?.message}
 						onBlur={formField.onBlur}
 					>
-						<ExpressionInput
-							id={field.name}
-							invalid={!!error && !isEditingExpr}
-							value={inputValue}
-							onChange={handleChange}
-							currentNodeId={currentNodeId}
-							multiline={multiline}
-							placeholder={String(field.placeholder ?? field.default ?? "")}
-							className="bg-muted/50"
-							setIsEditingExpr={setIsEditingExpr}
-						/>
+						{InputAction ? (
+							<div className="flex gap-2">
+								<div className="min-w-0 flex-1">{input}</div>
+								<InputAction
+									control={control}
+									value={inputValue}
+									onSelect={(value) => {
+										setIsEditingExpr(false);
+										handleChange(value);
+									}}
+								/>
+							</div>
+						) : (
+							input
+						)}
 					</FieldWrapper>
 				);
 			}}
@@ -150,17 +177,7 @@ const ExpressionController = ({
 	);
 };
 
-export const InputField = ({
-	field,
-	control,
-	currentNodeId,
-}: Pick<NodeFieldProps, "field" | "control" | "currentNodeId">) => (
-	<ExpressionController
-		field={field}
-		control={control}
-		currentNodeId={currentNodeId}
-	/>
-);
+export const InputField = ExpressionController;
 
 export const NumberField = ({
 	field,

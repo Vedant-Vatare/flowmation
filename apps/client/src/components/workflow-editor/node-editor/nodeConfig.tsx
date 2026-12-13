@@ -3,6 +3,7 @@ import { type Control, type UseFormRegister, useWatch } from "react-hook-form";
 import api from "@/apis/axios";
 import type { WorkflowNodeData } from "@/constants/nodes";
 import { useNodeCredentialProvider } from "@/hooks/nodes";
+import { AIModelSelector } from "./AIModelSelector";
 import { NodeActions, nodesWithActions } from "./NodeActions";
 import { NodeCredentials } from "./NodeCredentials";
 import { NodeField } from "./NodeEditor";
@@ -36,6 +37,11 @@ const NodeParameters = ({ nodeData, register, control }: NodeConfig) => {
 		) : (
 			<NodeField
 				key={param.name}
+				InputAction={
+					nodeData.task === "action.ai" && param.name === "model"
+						? AIModelSelector
+						: undefined
+				}
 				field={
 					nodeData.task === "action.run_workflow" && param.name === "target"
 						? {

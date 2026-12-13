@@ -54,7 +54,13 @@ import { NodeConfig } from "./nodeConfig";
 import { getEditableNodeSettings } from "./nodeSettings.utils";
 
 export const NodeField = memo(
-	({ field, register, control, currentNodeId }: NodeFieldProps) => {
+	({
+		field,
+		register,
+		control,
+		currentNodeId,
+		InputAction,
+	}: NodeFieldProps) => {
 		const depNames = useMemo(
 			() => field.dependsOn?.map((d) => d.parameter) || ["__none__"],
 			[field.dependsOn],
@@ -81,7 +87,7 @@ export const NodeField = memo(
 
 		switch (field.type as NodePropertyType) {
 			case "input":
-				return <InputField {...shared} />;
+				return <InputField {...shared} InputAction={InputAction} />;
 			case "number":
 				return <NumberField {...shared} />;
 			case "textarea":
