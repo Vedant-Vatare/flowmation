@@ -12,7 +12,7 @@ export const todoistNodeValueSchemas = {
 	task_id: withExpr(z.string()),
 	project_id: withExpr(z.string()),
 	description: withExpr(z.string()),
-	priority: withExpr(z.string()),
+	priority: withExpr(z.union([z.string(), z.number()]), z.coerce.string()),
 	due_string: withExpr(z.string()),
 	labels: withExpr(stringListInputSchema, stringListValueSchema),
 } as const;
