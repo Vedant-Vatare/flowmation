@@ -8,7 +8,6 @@ import {
 	addTemplate,
 	addTemplateData,
 	deleteTemplate,
-	getAllTemplates,
 	getTemplate,
 	getTemplateCatalog,
 	getTemplateData,
@@ -21,7 +20,6 @@ import { authenticateAdminUser, authenticateUser } from "@/utils/auth.utils.js";
 
 const router = Router() as Router;
 
-router.get("/all", asyncHandler(getAllTemplates));
 router.get("/catalog", asyncHandler(getTemplateCatalog));
 router.get("/:id", asyncHandler(getTemplate));
 router.get("/:id/data", asyncHandler(getTemplateData));

@@ -31,7 +31,6 @@ async function readCatalog() {
 			description: t.description,
 			category: t.category,
 			nodeCount: t.nodeCount,
-			triggerType: t.triggerType,
 			integrationsUsed: t.integrationsUsed,
 			difficulty: t.difficulty,
 			createdAt: t.createdAt,
@@ -53,26 +52,6 @@ export type Catalog = Awaited<ReturnType<typeof readCatalog>>;
 
 export const getTemplateCatalog = async (_req: Request, res: Response) =>
 	res.json({ templates: await getCachedCatalog(readCatalog) });
-
-export const getAllTemplates = async (req: Request, res: Response) => {
-	const page = Number(req.query.page) || 1;
-	const limit = 30;
-	const skip = (page - 1) * limit;
-
-	if (!Number.isInteger(page) || page < 1) {
-		throw createHttpError.BadRequest("page must be a positive integer");
-	}
-
-	const templates = await db
-		.select()
-		.from(templatesTable)
-		.limit(limit + 1)
-		.offset(skip);
-
-	const hasNextPage = templates.length > limit;
-
-	return res.json({ templates: templates.slice(0, limit), hasNextPage });
-};
 
 export const getTemplate = async (req: Request, res: Response) => {
 	const templateId = req.params.id as string;
