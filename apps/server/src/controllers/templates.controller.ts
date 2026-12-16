@@ -1,5 +1,6 @@
 import {
 	db,
+	desc,
 	eq,
 	inArray,
 	nodesTable,
@@ -10,11 +11,48 @@ import {
 	workflowConnectionsTable,
 	workflowNodesTable,
 } from "@nodebase/db";
-import type { Template } from "@nodebase/shared";
+import type { Template, TemplateData } from "@nodebase/shared";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
 import { isDBQueryError } from "@/utils/api.utils.js";
+import {
+	getCachedCatalog,
+	invalidateCatalog,
+	updateCatalogPopularity,
+} from "@/utils/template-cache.js";
 import { createUniqueWorkflowName } from "@/utils/workflow.utils.js";
+
+async function readCatalog() {
+	const t = templatesTable;
+	const rows = await db
+		.select({
+			id: t.id,
+			title: t.title,
+			description: t.description,
+			category: t.category,
+			nodeCount: t.nodeCount,
+			triggerType: t.triggerType,
+			integrationsUsed: t.integrationsUsed,
+			difficulty: t.difficulty,
+			createdAt: t.createdAt,
+			useCount: t.useCount,
+			tags: t.tags,
+		})
+		.from(t)
+		.where(eq(t.isActive, true))
+		.orderBy(desc(t.useCount), t.nodeCount, t.title, t.id);
+	return rows.map((row) => ({
+		...row,
+		description: row.description?.split("\n", 1)[0] ?? "",
+		integrationsUsed: row.integrationsUsed ?? [],
+		tags: row.tags ?? [],
+	}));
+}
+
+export type Catalog = Awaited<ReturnType<typeof readCatalog>>;
+
+export const getTemplateCatalog = async (_req: Request, res: Response) =>
+	res.json({ templates: await getCachedCatalog(readCatalog) });
 
 export const getAllTemplates = async (req: Request, res: Response) => {
 	const page = Number(req.query.page) || 1;
@@ -62,6 +100,7 @@ export const addTemplate = async (req: Request, res: Response) => {
 		.values({ ...template, useCount: 0 })
 		.returning();
 
+	await invalidateCatalog();
 	return res
 		.status(201)
 		.json({ message: "new template added", template: newTemplate });
@@ -92,6 +131,7 @@ export const updateTemplate = async (req: Request, res: Response) => {
 		throw createHttpError.NotFound("template was not found");
 	}
 
+	await invalidateCatalog();
 	return res
 		.status(200)
 		.json({ message: "template was updated", template: updatedTemplate });
@@ -112,45 +152,46 @@ export const deleteTemplate = async (req: Request, res: Response) => {
 		throw createHttpError.BadRequest("template was not found");
 	}
 
+	await invalidateCatalog();
 	return res
 		.status(200)
 		.json({ message: "template was deleted", template: deletedTemplate });
 };
 
+async function saveTemplateData(req: Request, overwrite: boolean) {
+	const { templateId, nodes, connections } = req.body as TemplateData;
+	return db.transaction(async (tx) => {
+		const insert = tx
+			.insert(templateDataTable)
+			.values({ templateId, nodes, connections });
+		const query = overwrite
+			? insert.onConflictDoUpdate({
+					target: templateDataTable.templateId,
+					set: { nodes, connections },
+				})
+			: insert.onConflictDoNothing();
+		const [data] = await query.returning();
+		if (!data) throw createHttpError.Conflict("template data already exists");
+		await tx
+			.update(templatesTable)
+			.set({
+				nodeCount: nodes.length,
+				integrationsUsed: [...new Set(nodes.map((node) => node.task))],
+			})
+			.where(eq(templatesTable.id, templateId));
+		return data;
+	});
+}
+
 export const addTemplateData = async (req: Request, res: Response) => {
-	const { templateId, nodes, connections } = req.body;
-
-	const [existing] = await db
-		.select()
-		.from(templateDataTable)
-		.where(eq(templateDataTable.templateId, templateId));
-
-	if (existing) {
-		throw createHttpError.Conflict("template data already exists");
-	}
-
-	const [newData] = await db
-		.insert(templateDataTable)
-		.values({ templateId, nodes, connections })
-		.returning();
-
-	return res
-		.status(201)
-		.json({ message: "template data added", data: newData });
+	const data = await saveTemplateData(req, false);
+	await invalidateCatalog();
+	return res.status(201).json({ message: "template data added", data });
 };
 
 export const updateTemplateData = async (req: Request, res: Response) => {
-	const { templateId, nodes, connections } = req.body;
-
-	const [data] = await db
-		.insert(templateDataTable)
-		.values({ templateId, nodes, connections })
-		.onConflictDoUpdate({
-			target: templateDataTable.templateId,
-			set: { nodes, connections },
-		})
-		.returning();
-
+	const data = await saveTemplateData(req, true);
+	await invalidateCatalog();
 	return res.status(200).json({ message: "template data updated", data });
 };
 
@@ -270,21 +311,23 @@ export const useTemplate = async (req: Request, res: Response) => {
 				await tx.insert(workflowConnectionsTable).values(rows);
 			}
 
-			await tx
+			const [updated] = await tx
 				.update(templatesTable)
 				.set({ useCount: sql`${templatesTable.useCount} + 1` })
-				.where(eq(templatesTable.id, templateId));
-
-			return created;
+				.where(eq(templatesTable.id, templateId))
+				.returning({ useCount: templatesTable.useCount });
+			if (!updated) throw createHttpError.NotFound("Template not found");
+			return { workflow: created, useCount: updated.useCount };
 		});
 	};
 
 	const maxAttempts = 3;
 	for (let attempt = 1; ; attempt++) {
 		try {
-			const workflow = await createWorkflow(
+			const { workflow, useCount } = await createWorkflow(
 				createUniqueWorkflowName(template.title),
 			);
+			await updateCatalogPopularity(templateId, useCount);
 			return res.status(201).json({ workflow });
 		} catch (error) {
 			const dbError = isDBQueryError(error);

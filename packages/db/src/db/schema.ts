@@ -5,6 +5,7 @@ import {
 	type NodeParameters,
 	type NodeSettings,
 	WORKFLOW_STATUSES,
+	type TemplateData,
 	type WorkflowConnection,
 	type WorkflowNode,
 } from "@nodebase/shared";
@@ -301,8 +302,8 @@ export const templateDataTable = pgTable(
 			.primaryKey()
 			.references(() => templatesTable.id, { onDelete: "cascade" })
 			.notNull(),
-		nodes: jsonb("nodes").$type<WorkflowNode[]>().notNull(),
-		connections: jsonb("connections").$type<WorkflowConnection[]>().notNull(),
+		nodes: jsonb("nodes").$type<TemplateData["nodes"]>().notNull(),
+		connections: jsonb("connections").$type<TemplateData["connections"]>().notNull(),
 	},
 	(t) => [index("template_data_template_id_idx").on(t.templateId)],
 );
