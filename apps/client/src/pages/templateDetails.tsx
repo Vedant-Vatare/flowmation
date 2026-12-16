@@ -6,7 +6,7 @@ import type {
 	WorkflowNode,
 } from "@nodebase/shared";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, MousePointerClick, SearchX } from "lucide-react";
+import { ArrowLeft, MousePointerClick, SearchX } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { PublicTemplate } from "@/apis/templates";
 import BrandIcon from "@/assets/icons/flowmation_logo_light.svg";
@@ -26,18 +26,14 @@ import {
 import { FlowCanvas } from "@/components/workflow-editor/canvas/FlowCanvas";
 import {
 	useCreateWorkflowFromTemplate,
-	useGetPublicTemplates,
 	useGetTemplate,
+	useGetTemplateCatalog,
 	useGetTemplateData,
 } from "@/queries/templates";
 import { Route } from "@/routes/templates/$templateId";
 import { isUserAuthenticated } from "@/utils/auth";
 import { toCanvasEdges, toCanvasNodes } from "@/utils/nodes/nodes.utils";
-import {
-	getTemplateIntegrations,
-	getTriggerKind,
-	getTriggerLabel,
-} from "@/utils/templates";
+import { getTemplateIntegrations, getTriggerLabel } from "@/utils/templates";
 
 type SectionLabelProps = {
 	children: React.ReactNode;
@@ -70,7 +66,7 @@ const TemplateDetails = ({ template, templateData }: TemplateDetailsProps) => {
 
 	const authenticated = isUserAuthenticated();
 	const apps = getTemplateIntegrations(template);
-	const trigger = getTriggerKind(template);
+	const trigger = getTriggerLabel(template.integrationsUsed ?? []);
 	const visibleApps = apps.slice(0, 3);
 	const extraApps = apps.length - visibleApps.length;
 
@@ -147,7 +143,7 @@ const TemplateDetails = ({ template, templateData }: TemplateDetailsProps) => {
 				) : null}
 				{trigger ? (
 					<span className="inline-flex shrink-0 items-center rounded-full border bg-muted px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
-						{getTriggerLabel(trigger)}
+						{trigger}
 					</span>
 				) : null}
 			</div>
@@ -158,6 +154,9 @@ const TemplateDetails = ({ template, templateData }: TemplateDetailsProps) => {
 
 			<div className="mt-3 flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+					{template.difficulty && (
+						<span className="capitalize">{template.difficulty} ·</span>
+					)}
 					{template.category ? (
 						<span className="font-semibold text-foreground">
 							{template.category}
@@ -207,13 +206,10 @@ const TemplateDetails = ({ template, templateData }: TemplateDetailsProps) => {
 				<div className="shrink-0">
 					{authenticated ? (
 						<Button
-							variant="outline"
-							className="bg-white text-zinc-900 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-900 shadow-sm dark:bg-white dark:text-zinc-900 dark:border-zinc-200 dark:hover:bg-zinc-50"
 							disabled={isPending}
-							onClick={() => createFromTemplate({ templateId: template.id })}
+							onClick={() => createFromTemplate(template.id)}
 						>
-							{isPending ? <Loader2 className="size-4 animate-spin" /> : null}
-							{isPending ? "Creating..." : "Use this template"}
+							{isPending ? "Creating…" : "Use this template"}
 						</Button>
 					) : (
 						<Button asChild variant="outline">
@@ -318,11 +314,7 @@ export const TemplateDetailsPage = () => {
 		isError: dataError,
 		refetch: refetchData,
 	} = useGetTemplateData(templateId);
-	const { data: infiniteData } = useGetPublicTemplates();
-	const allTemplates = useMemo(
-		() => infiniteData?.pages.flatMap((p) => p.templates) ?? [],
-		[infiniteData],
-	);
+	const { data: allTemplates } = useGetTemplateCatalog();
 
 	const isLoading = templateLoading || dataLoading;
 	const isError = templateError || dataError;
@@ -334,9 +326,7 @@ export const TemplateDetailsPage = () => {
 			.filter((t) => {
 				if (seen.has(t.id)) return false;
 				seen.add(t.id);
-				return (
-					t.id !== template.id && t.category === template.category && t.isActive
-				);
+				return t.id !== template.id && t.category === template.category;
 			})
 			.slice(0, 6);
 	}, [allTemplates, template]);
@@ -453,7 +443,11 @@ export const TemplateDetailsPage = () => {
 	return (
 		<div className="flex min-h-screen flex-col bg-background">
 			<Navbar showLandingLinks={false} />
-			<TemplateDetails template={template} templateData={templateData} />
+			<TemplateDetails
+				key={template.id}
+				template={template}
+				templateData={templateData}
+			/>
 
 			{related.length ? (
 				<div className="mx-auto w-full max-w-7xl flex-1 px-6 pb-20">

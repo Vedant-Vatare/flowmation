@@ -10,7 +10,7 @@ import api from "./axios";
 export type PublicTemplate = Omit<Template, "createdAt" | "updatedAt"> & {
 	id: string;
 	nodeCount: number | null;
-	triggerType: "webhook" | "schedule" | "manual" | "input_trigger" | null;
+	triggerType: string | null;
 	integrationsUsed: string[];
 	difficulty: string | null;
 	createdAt: string;
@@ -19,16 +19,25 @@ export type PublicTemplate = Omit<Template, "createdAt" | "updatedAt"> & {
 
 export type UpdateTemplateInput = z.infer<typeof updateTemplateSchema>;
 
-export const fetchPublicTemplates = async ({
-	pageParam = 1,
-}: {
-	pageParam?: number;
-} = {}): Promise<{ templates: PublicTemplate[]; hasNextPage: boolean }> => {
-	const response = await api.get<{
-		templates: PublicTemplate[];
-		hasNextPage: boolean;
-	}>(`/templates/all?page=${pageParam}`);
-	return response.data;
+export type CatalogTemplate = Pick<
+	PublicTemplate,
+	| "id"
+	| "title"
+	| "description"
+	| "category"
+	| "nodeCount"
+	| "integrationsUsed"
+	| "difficulty"
+	| "createdAt"
+	| "useCount"
+	| "tags"
+>;
+
+export const fetchTemplateCatalog = async () => {
+	const response = await api.get<{ templates: CatalogTemplate[] }>(
+		"/templates/catalog",
+	);
+	return response.data.templates;
 };
 
 export const fetchTemplate = async (

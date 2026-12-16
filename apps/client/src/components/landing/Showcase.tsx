@@ -32,7 +32,7 @@ import { FlowCanvas } from "@/components/workflow-editor/canvas/FlowCanvas";
 import { NodeItem, SearchNode } from "@/components/workflow-editor/NodePicker";
 
 import { ExpressionInput } from "@/components/workflow-editor/node-editor/ExpressionInput";
-import { useGetPublicTemplates } from "@/queries/templates";
+import { useGetTemplateCatalog } from "@/queries/templates";
 import { examples } from "./examples";
 
 import { createMockNode } from "./hero/workflow-data";
@@ -444,8 +444,8 @@ function ExpressionExample() {
 	);
 }
 function TemplateExample() {
-	const { data } = useGetPublicTemplates();
-	const template = data?.pages[0]?.templates[0];
+	const { data } = useGetTemplateCatalog();
+	const template = data?.[0];
 	return (
 		<div className="fm-panel">
 			{template ? (

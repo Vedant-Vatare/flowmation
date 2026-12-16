@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Loader2, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Footer } from "@/components/landing/Footer";
 import { Navbar } from "@/components/landing/Navbar";
 import { FilterRail } from "@/components/templates/FilterRail";
@@ -11,14 +11,9 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { useGetPublicTemplates } from "@/queries/templates";
-import {
-	getTemplateIntegrations,
-	matchesTriggerFilter,
-	type TriggerKind,
-} from "@/utils/templates";
+import { useGetTemplateCatalog } from "@/queries/templates";
+import { getIntegrationUi } from "@/utils/templates";
 
-const FALLBACK_NODE_COUNT = 99;
 const NAVBAR_OFFSET = "88px";
 
 const CardSkeleton = () => (
@@ -77,7 +72,7 @@ const TemplateSearch = ({
 	const isMobile = useIsMobile();
 	const placeholder = isMobile
 		? "Search templates..."
-		: "Search by outcome, app, or trigger...";
+		: "Search templates, apps, or nodes...";
 
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
@@ -145,45 +140,93 @@ type SortOption = "popular" | "newest" | "simplest";
 const SORT_OPTIONS: SortOption[] = ["popular", "newest", "simplest"];
 
 export const TemplatesPage = () => {
-	const {
-		data,
-		isLoading,
-		isError,
-		refetch,
-		hasNextPage,
-		fetchNextPage,
-		isFetchingNextPage,
-	} = useGetPublicTemplates();
-
-	const observerRef = useRef<IntersectionObserver | null>(null);
-	const loadMoreRef = useCallback(
-		(node: HTMLDivElement | null) => {
-			if (isLoading || isFetchingNextPage) return;
-			if (observerRef.current) observerRef.current.disconnect();
-			observerRef.current = new IntersectionObserver((entries) => {
-				if (entries[0]?.isIntersecting && hasNextPage) fetchNextPage();
-			});
-			if (node) observerRef.current.observe(node);
-		},
-		[isLoading, isFetchingNextPage, hasNextPage, fetchNextPage],
-	);
-
 	const [query, setQuery] = useState("");
 	const [category, setCategory] = useState<string | null>(null);
-	const [trigger, setTrigger] = useState<TriggerKind | null>(null);
 	const [sort, setSort] = useState<SortOption>("popular");
+	const { data, isLoading, isError, refetch } = useGetTemplateCatalog();
+	const [visibleCount, setVisibleCount] = useState(30);
+	const [loadMoreElement, setLoadMoreElement] = useState<HTMLDivElement | null>(
+		null,
+	);
+
+	const catalog = useMemo(() => {
+		const categories = new Map<string, number>();
+		const items = (data ?? []).map((template) => {
+			if (template.category)
+				categories.set(
+					template.category,
+					(categories.get(template.category) ?? 0) + 1,
+				);
+			const searchText = [
+				template.title,
+				template.description,
+				template.category,
+				template.difficulty,
+				...(template.tags ?? []),
+				...template.integrationsUsed
+					.filter((task) => !task.startsWith("trigger."))
+					.flatMap((task) => [
+						task,
+						getIntegrationUi(task)?.name,
+						task === "action.human_in_the_loop" ? "human review approval" : "",
+					]),
+			]
+				.join(" ")
+				.toLowerCase()
+				.replace(/[_.-]/g, " ");
+			return { template, searchText };
+		});
+		return {
+			items,
+			categories: Array.from(categories).sort(([a], [b]) => a.localeCompare(b)),
+		};
+	}, [data]);
+	const categories = catalog.categories;
+	const filtered = useMemo(() => {
+		const words = query
+			.toLowerCase()
+			.replace(/[_.-]/g, " ")
+			.trim()
+			.split(/\s+/);
+		const matches = catalog.items
+			.filter(
+				({ template, searchText }) =>
+					(!category || template.category === category) &&
+					words.every((word) => searchText.includes(word)),
+			)
+			.map(({ template }) => template);
+		if (sort === "newest")
+			matches.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+		if (sort === "simplest")
+			matches.sort((a, b) => (a.nodeCount ?? 0) - (b.nodeCount ?? 0));
+		return matches;
+	}, [catalog, query, category, sort]);
+	useEffect(() => {
+		setVisibleCount(Math.min(30, filtered.length));
+	}, [filtered]);
+	const hasNextPage = filtered.length > visibleCount;
+	useEffect(() => {
+		if (!loadMoreElement || !hasNextPage) return;
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry?.isIntersecting) {
+				observer.disconnect();
+				setVisibleCount(visibleCount + 30);
+			}
+		});
+		observer.observe(loadMoreElement);
+		return () => observer.disconnect();
+	}, [hasNextPage, loadMoreElement, visibleCount]);
+	const hasActive = Boolean(query.trim() || category);
+
 	const [showDrawer, setShowDrawer] = useState(false);
 
 	useEffect(() => {
 		const p = new URLSearchParams(window.location.search);
 		const q = p.get("q");
 		const cat = p.get("category");
-		const tr = p.get("trigger") as TriggerKind | null;
 		const s = p.get("sort") as SortOption | null;
 		if (q) setQuery(q);
 		if (cat) setCategory(cat);
-		if (tr && (["webhook", "schedule", "manual"] as const).includes(tr))
-			setTrigger(tr);
 		if (s && (SORT_OPTIONS as readonly string[]).includes(s)) setSort(s);
 	}, []);
 
@@ -191,7 +234,6 @@ export const TemplatesPage = () => {
 		const p = new URLSearchParams();
 		if (query.trim()) p.set("q", query.trim());
 		if (category) p.set("category", category);
-		if (trigger) p.set("trigger", trigger);
 		if (sort !== "popular") p.set("sort", sort);
 		const qs = p.toString();
 		const url = qs
@@ -202,72 +244,11 @@ export const TemplatesPage = () => {
 			300,
 		);
 		return () => window.clearTimeout(timeout);
-	}, [query, category, trigger, sort]);
-
-	const dedupedTemplates = useMemo(() => {
-		const flat = data?.pages.flatMap((p) => p.templates) ?? [];
-		const seen = new Map<string, (typeof flat)[number]>();
-		for (const t of flat) {
-			if (!seen.has(t.id)) seen.set(t.id, t);
-		}
-		return Array.from(seen.values());
-	}, [data]);
-
-	const categories = useMemo(() => {
-		const map = new Map<string, number>();
-		for (const t of dedupedTemplates) {
-			if (t.category) map.set(t.category, (map.get(t.category) ?? 0) + 1);
-		}
-		return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
-	}, [dedupedTemplates]);
-
-	const filtered = useMemo(() => {
-		if (!dedupedTemplates.length) return [];
-		const q = query.trim().toLowerCase();
-
-		const withParsedDates = dedupedTemplates.map((t) => {
-			const appLabels = getTemplateIntegrations(t)
-				.map((a) => a.label)
-				.join(" ");
-			return {
-				template: t,
-				createdAtMs: new Date(t.createdAt).getTime(),
-				searchableText:
-					`${t.title} ${t.description ?? ""} ${t.tags.join(" ")} ${t.category ?? ""} ${appLabels}`.toLowerCase(),
-			};
-		});
-
-		let out = withParsedDates
-			.filter(({ template, searchableText }) => {
-				const matchesCategory = !category || template.category === category;
-				const matchesTrigger = matchesTriggerFilter(template, trigger);
-				const matchesQuery = !q || searchableText.includes(q);
-				return matchesCategory && matchesTrigger && matchesQuery;
-			})
-			.map(({ template, createdAtMs }) => ({ template, createdAtMs }));
-
-		if (sort === "popular") {
-			out = [...out].sort(
-				(a, b) => (b.template.useCount ?? 0) - (a.template.useCount ?? 0),
-			);
-		} else if (sort === "newest") {
-			out = [...out].sort((a, b) => b.createdAtMs - a.createdAtMs);
-		} else if (sort === "simplest") {
-			out = [...out].sort(
-				(a, b) =>
-					(a.template.nodeCount ?? FALLBACK_NODE_COUNT) -
-					(b.template.nodeCount ?? FALLBACK_NODE_COUNT),
-			);
-		}
-		return out.map((x) => x.template);
-	}, [dedupedTemplates, query, category, trigger, sort]);
-
-	const hasActive = Boolean(query.trim() || category || trigger);
+	}, [query, category, sort]);
 
 	const clearFilters = () => {
 		setQuery("");
 		setCategory(null);
-		setTrigger(null);
 		setSort("popular");
 	};
 
@@ -285,16 +266,8 @@ export const TemplatesPage = () => {
 				label: category,
 				onClear: () => setCategory(null),
 			});
-		if (trigger) {
-			const trigLabel = trigger.charAt(0).toUpperCase() + trigger.slice(1);
-			chips.push({
-				id: "trig",
-				label: trigLabel,
-				onClear: () => setTrigger(null),
-			});
-		}
 		return chips;
-	}, [query, category, trigger]);
+	}, [query, category]);
 
 	return (
 		<div className="flex min-h-screen flex-col bg-background">
@@ -325,8 +298,6 @@ export const TemplatesPage = () => {
 										categories={categories}
 										selectedCategory={category}
 										onSelectCategory={setCategory}
-										selectedTrigger={trigger}
-										onSelectTrigger={setTrigger}
 										onClearAll={clearFilters}
 										hasActiveFilters={hasActive}
 									/>
@@ -350,7 +321,7 @@ export const TemplatesPage = () => {
 										<SlidersHorizontal className="size-4" />
 										Filters
 										{hasActive
-											? ` · ${Number(!!query.trim()) + Number(!!category) + Number(!!trigger)}`
+											? ` · ${Number(!!query.trim()) + Number(!!category)}`
 											: ""}
 									</Button>
 								</div>
@@ -364,8 +335,6 @@ export const TemplatesPage = () => {
 											categories={categories}
 											selectedCategory={category}
 											onSelectCategory={setCategory}
-											selectedTrigger={trigger}
-											onSelectTrigger={setTrigger}
 											onClearAll={clearFilters}
 											hasActiveFilters={hasActive}
 										/>
@@ -485,7 +454,7 @@ export const TemplatesPage = () => {
 										<p className="text-sm font-medium">No templates found</p>
 										<p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
 											{hasActive
-												? `No results for ${[query.trim() ? `“${query.trim()}”` : null, category ?? null, trigger ?? null].filter(Boolean).join(" · ")}. Try a broader search or clear filters.`
+												? `No results for ${[query.trim() ? `“${query.trim()}”` : null, category ?? null].filter(Boolean).join(" · ")}. Try a broader search or clear filters.`
 												: "Templates will show up here once they're published."}
 										</p>
 										{hasActive ? (
@@ -502,7 +471,7 @@ export const TemplatesPage = () => {
 
 								{!isLoading && !isError && filtered.length > 0 ? (
 									<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3">
-										{filtered.map((template) => (
+										{filtered.slice(0, visibleCount).map((template) => (
 											<Link
 												key={template.id}
 												to="/templates/$templateId"
@@ -516,16 +485,10 @@ export const TemplatesPage = () => {
 								) : null}
 								{hasNextPage && (
 									<div
-										ref={loadMoreRef}
-										className="h-10 w-full flex items-center justify-center py-2"
-									>
-										{isFetchingNextPage && (
-											<Loader2
-												className="h-4 w-4 animate-spin text-muted-foreground"
-												aria-hidden="true"
-											/>
-										)}
-									</div>
+										ref={setLoadMoreElement}
+										aria-hidden="true"
+										className="h-10"
+									/>
 								)}
 							</div>
 

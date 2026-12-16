@@ -1,17 +1,12 @@
 import type { UserWorkflow } from "@nodebase/shared";
-import {
-	useInfiniteQuery,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/utils/error";
 import {
 	createWorkflowFromTemplate,
-	fetchPublicTemplates,
 	fetchTemplate,
+	fetchTemplateCatalog,
 	fetchTemplateData,
 	type UpdateTemplateInput,
 	updateTemplate,
@@ -23,20 +18,12 @@ export const TEMPLATES_QUERY_KEYS = {
 	data: (id: string) => ["templates", "data", id] as const,
 };
 
-export const publicTemplatesOptions = () => ({
-	queryKey: TEMPLATES_QUERY_KEYS.public,
-	queryFn: ({ pageParam }: { pageParam: number }) =>
-		fetchPublicTemplates({ pageParam }),
-	initialPageParam: 1,
-	getNextPageParam: (
-		lastPage: { hasNextPage: boolean },
-		allPages: unknown[],
-	) => (lastPage.hasNextPage ? allPages.length + 1 : undefined),
-	staleTime: 60_000,
-});
-
-export const useGetPublicTemplates = () =>
-	useInfiniteQuery(publicTemplatesOptions());
+export const useGetTemplateCatalog = () =>
+	useQuery({
+		queryKey: TEMPLATES_QUERY_KEYS.public,
+		queryFn: fetchTemplateCatalog,
+		staleTime: Infinity,
+	});
 
 export const useGetTemplate = (templateId: string) =>
 	useQuery({
@@ -82,9 +69,9 @@ export const useCreateWorkflowFromTemplate = () => {
 	const navigate = useNavigate();
 
 	return useMutation({
-		mutationFn: ({ templateId }: { templateId: string }) =>
-			createWorkflowFromTemplate(templateId),
+		mutationFn: createWorkflowFromTemplate,
 		onSuccess: (workflow) => {
+			queryClient.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEYS.public });
 			queryClient.setQueryData<UserWorkflow[]>(["user-workflows"], (old) =>
 				old ? [...old, workflow] : undefined,
 			);

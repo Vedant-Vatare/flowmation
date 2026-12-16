@@ -103,6 +103,11 @@ export const NodeInspector = ({
 			</div>
 
 			<div className="min-h-0 flex-1 overflow-y-auto">
+				{node.data.description && (
+					<p className="border-b px-4 py-3 text-xs leading-relaxed text-muted-foreground break-words">
+						{node.data.description}
+					</p>
+				)}
 				{visibleParams.length ? (
 					<div className="flex flex-col">
 						{visibleParams.map((field) => {

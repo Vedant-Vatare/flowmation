@@ -1,26 +1,23 @@
-import type { PublicTemplate } from "@/apis/templates";
+import { ArrowRight } from "lucide-react";
+import type { CatalogTemplate } from "@/apis/templates";
 import { cn } from "@/lib/utils";
-import {
-	getTemplateIntegrations,
-	getTriggerKind,
-	getTriggerLabel,
-} from "@/utils/templates";
+import { getTemplateIntegrations, getTriggerLabel } from "@/utils/templates";
 
 type TemplateCardProps = {
-	template: PublicTemplate;
+	template: CatalogTemplate;
 	className?: string;
 };
 
 export const TemplateCard = ({ template, className }: TemplateCardProps) => {
 	const apps = getTemplateIntegrations(template);
-	const trigger = getTriggerKind(template);
+	const trigger = getTriggerLabel(template.integrationsUsed ?? []);
 	const visibleApps = apps.slice(0, 3);
 	const extraCount = apps.length - visibleApps.length;
 
 	return (
 		<article
 			className={cn(
-				"group relative flex h-full min-h-37 flex-col rounded-lg border bg-card p-4 transition-colors duration-150 hover:border-primary/30 focus-within:border-primary/30",
+				"group flex h-full min-h-37 flex-col rounded-lg border bg-card p-4 transition-colors duration-150 hover:border-primary/30 [a:focus-visible_&]:border-primary/30",
 				className,
 			)}
 		>
@@ -59,7 +56,7 @@ export const TemplateCard = ({ template, className }: TemplateCardProps) => {
 
 				{trigger ? (
 					<span className="inline-flex shrink-0 items-center rounded-full border bg-muted px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
-						{getTriggerLabel(trigger)}
+						{trigger}
 					</span>
 				) : null}
 			</div>
@@ -68,29 +65,36 @@ export const TemplateCard = ({ template, className }: TemplateCardProps) => {
 			</h3>
 			{template.description ? (
 				<p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-					{template.description}
+					{template.description.split("\n")[0]}
 				</p>
 			) : null}
 
-			<div className="mt-auto pt-5 flex flex-wrap items-center gap-1.5  text-[11px] leading-none">
-				{template.category ? (
-					<span className="truncate text-xs font-semibold text-foreground">
-						{template.category}
-					</span>
-				) : null}
-				{template.category && template.nodeCount != null ? (
-					<span className="text-muted-foreground/60">·</span>
-				) : null}
-				{template.nodeCount != null ? (
-					<span className="tabular-nums text-muted-foreground">
-						{template.nodeCount} {template.nodeCount === 1 ? "step" : "steps"}
-					</span>
-				) : null}
+			<div className="mt-auto flex items-center justify-between gap-3 pt-5">
+				<div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] leading-none">
+					{template.difficulty && (
+						<span className="capitalize text-muted-foreground">
+							{template.difficulty} ·
+						</span>
+					)}
+					{template.category ? (
+						<span className="truncate text-xs font-semibold text-foreground">
+							{template.category}
+						</span>
+					) : null}
+					{template.category && template.nodeCount != null ? (
+						<span className="text-muted-foreground/60">·</span>
+					) : null}
+					{template.nodeCount != null ? (
+						<span className="tabular-nums text-muted-foreground">
+							{template.nodeCount} {template.nodeCount === 1 ? "step" : "steps"}
+						</span>
+					) : null}
+				</div>
+				<ArrowRight
+					aria-hidden="true"
+					className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary [a:focus-visible_&]:text-primary"
+				/>
 			</div>
-
-			<span className="pointer-events-none absolute bottom-3 right-3 hidden items-center gap-1 text-xs font-medium text-primary opacity-0 transition-opacity duration-150 group-hover:flex group-hover:opacity-100 group-focus-within:flex group-focus-within:opacity-100 [@media(hover:none)]:hidden">
-				View <span aria-hidden="true">→</span>
-			</span>
 		</article>
 	);
 };
