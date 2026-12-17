@@ -4,8 +4,8 @@ import {
 	NODE_EXECUTION_STATUSES,
 	type NodeParameters,
 	type NodeSettings,
-	WORKFLOW_STATUSES,
 	type TemplateData,
+	WORKFLOW_STATUSES,
 	type WorkflowConnection,
 	type WorkflowNode,
 } from "@nodebase/shared";
@@ -303,7 +303,9 @@ export const templateDataTable = pgTable(
 			.references(() => templatesTable.id, { onDelete: "cascade" })
 			.notNull(),
 		nodes: jsonb("nodes").$type<TemplateData["nodes"]>().notNull(),
-		connections: jsonb("connections").$type<TemplateData["connections"]>().notNull(),
+		connections: jsonb("connections")
+			.$type<TemplateData["connections"]>()
+			.notNull(),
 	},
 	(t) => [index("template_data_template_id_idx").on(t.templateId)],
 );
@@ -416,3 +418,32 @@ export const integrationTriggerStateTable = pgTable(
 		),
 	],
 );
+
+export const cloudRuns = pgTable(
+	"cloud_runs",
+	{
+		id: uuid().primaryKey(),
+		owner: uuid()
+			.notNull()
+			.references(() => usersTable.id, { onDelete: "cascade" }),
+		root: uuid().notNull(),
+		state: text().notNull(),
+		created: timestamp({ withTimezone: true }).defaultNow().notNull(),
+		started: timestamp({ withTimezone: true }),
+		since: timestamp({ withTimezone: true }),
+		expires: timestamp({ withTimezone: true }),
+		elapsed: integer().default(0).notNull(),
+		waited: integer().default(0).notNull(),
+		attempts: integer().default(0).notNull(),
+		bytes: integer().default(0).notNull(),
+	},
+	(t) => [
+		index("cloud_owner_created").on(t.owner, t.created),
+		index("cloud_state").on(t.state, t.expires),
+		index("cloud_root").on(t.root),
+	],
+);
+export const cloudMonthly = pgTable("cloud_monthly", {
+	key: text().primaryKey(),
+	attempts: integer().notNull().default(0),
+});

@@ -1,6 +1,7 @@
 name: flowmation-self-host
 
 x-app-environment: &app-environment
+  FLOWMATION_DEPLOYMENT: self-hosted
   DATABASE_URL: postgresql://flowmation:${FLOWMATION_DB_PASSWORD:?Set FLOWMATION_DB_PASSWORD}@postgres:5432/flowmation
   REDIS_URL: redis://redis:6379
   CLIENT_URL: ${FLOWMATION_ORIGIN:-http://localhost:${FLOWMATION_PORT:-7654}}

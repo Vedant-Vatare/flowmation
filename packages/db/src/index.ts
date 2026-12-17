@@ -27,6 +27,7 @@ export {
 	sql,
 } from "drizzle-orm";
 export { DrizzleQueryError } from "drizzle-orm/errors";
+export * from "./cloud/index.js";
 export * from "./db/schema.js";
 export { getDecryptedCredential } from "./utils/credentials.js";
 
