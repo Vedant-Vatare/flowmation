@@ -9,14 +9,18 @@ import {
 import { db } from "../index.js";
 import type { CloudTransaction } from "./usage-access.js";
 
-async function expireStaleRuns(tx: CloudTransaction) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function getRetentionCutoff(now: Date, days: number) {
+	return new Date(now.getTime() - days * DAY_MS);
+}
+
+async function expireStaleRuns(tx: CloudTransaction, now: Date) {
 	const expiredRuns = tx.$with("expired_runs").as(
 		tx
 			.update(cloudRuns)
 			.set({ state: "done", expires: null })
-			.where(
-				and(ne(cloudRuns.state, "done"), lte(cloudRuns.expires, sql`now()`)),
-			)
+			.where(and(ne(cloudRuns.state, "done"), lte(cloudRuns.expires, now)))
 			.returning({ id: cloudRuns.id }),
 	);
 	await tx
@@ -24,7 +28,7 @@ async function expireStaleRuns(tx: CloudTransaction) {
 		.update(workflowExecutionTable)
 		.set({
 			status: "failed",
-			completedAt: sql`now()`,
+			completedAt: now,
 			result: "Execution expired or stopped",
 		})
 		.where(
@@ -38,14 +42,14 @@ async function expireStaleRuns(tx: CloudTransaction) {
 		);
 }
 
-async function deleteExpiredHistory(tx: CloudTransaction) {
+async function deleteExpiredHistory(tx: CloudTransaction, historyCutoff: Date) {
 	const expiredHistory = tx
 		.select({ id: cloudRuns.id })
 		.from(cloudRuns)
 		.where(
 			and(
 				eq(cloudRuns.state, "done"),
-				lt(cloudRuns.created, sql`now() - interval '7 days'`),
+				lt(cloudRuns.created, historyCutoff),
 				notExists(
 					tx
 						.select({ id: adminstable.id })
@@ -64,26 +68,33 @@ async function deleteExpiredHistory(tx: CloudTransaction) {
 		);
 }
 
-async function deleteOldUsageRecords(tx: CloudTransaction) {
+async function deleteOldUsageRecords(
+	tx: CloudTransaction,
+	now: Date,
+	historyDays: number,
+) {
+	// History cleanup needs the run ID even when retention exceeds the quota window.
+	const usageCutoff = getRetentionCutoff(now, Math.max(40, historyDays));
+	// Monthly keys start with YYYY-MM followed by the owner ID.
+	const oldestMonthToKeep = new Date(
+		Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1),
+	)
+		.toISOString()
+		.slice(0, 7);
 	await tx
 		.delete(cloudRuns)
 		.where(
-			and(
-				eq(cloudRuns.state, "done"),
-				lt(cloudRuns.created, sql`now() - interval '40 days'`),
-			),
+			and(eq(cloudRuns.state, "done"), lt(cloudRuns.created, usageCutoff)),
 		);
-	await tx
-		.delete(cloudMonthly)
-		.where(
-			lt(
-				sql`left(${cloudMonthly.key}, 7)`,
-				sql`to_char(now() - interval '2 months', 'YYYY-MM')`,
-			),
-		);
+	await tx.delete(cloudMonthly).where(lt(cloudMonthly.key, oldestMonthToKeep));
 }
 
-export async function sweepCloud() {
+export async function expireCloudRuns() {
+	if (!cloud) return;
+	await db.transaction((tx) => expireStaleRuns(tx, new Date()));
+}
+
+export async function sweepCloud(historyDays = 7) {
 	if (!cloud) return;
 	await db.transaction(async (tx) => {
 		const [sweepLock] = (
@@ -92,8 +103,9 @@ export async function sweepCloud() {
 			)
 		).rows;
 		if (!sweepLock?.acquired) return;
-		await expireStaleRuns(tx);
-		await deleteExpiredHistory(tx);
-		await deleteOldUsageRecords(tx);
+		const now = new Date();
+		await expireStaleRuns(tx, now);
+		await deleteExpiredHistory(tx, getRetentionCutoff(now, historyDays));
+		await deleteOldUsageRecords(tx, now, historyDays);
 	});
 }

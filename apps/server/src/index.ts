@@ -1,3 +1,4 @@
+import { cloud, rejectionCounts } from "@nodebase/shared/cloud";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -8,6 +9,18 @@ import { apiIpLimit, webhookIpLimit } from "@/utils/api-rate-limits.js";
 import { errorHandler, RequestTimeOutHandler } from "./utils/api.utils.js";
 
 const app = express();
+function logCloudApiUsage() {
+	console.info(
+		JSON.stringify({
+			event: "cloud.api",
+			rejections: rejectionCounts(),
+			rss: process.memoryUsage().rss,
+		}),
+	);
+}
+
+if (cloud) setInterval(logCloudApiUsage, 5 * 60_000).unref();
+
 app.set("trust proxy", process.env.TRUSTED_PROXY_ADDRESSES || "loopback");
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -37,6 +50,8 @@ app.use("/api/v1", apiIpLimit);
 app.use(["/api/v1/triggers", "/api/v1/webhooks"], webhookIpLimit);
 app.use("/api/v1/triggers", triggerRouter);
 
+if (cloud)
+	app.use("/api/v1/webhooks", express.json({ limit: "1mb", inflate: false }));
 app.use(express.json({ limit: "10mb" }));
 
 app.use("/api/v1", APIRouterV1);

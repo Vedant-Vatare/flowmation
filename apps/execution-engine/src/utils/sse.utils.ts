@@ -1,6 +1,21 @@
 import type { ExecutionEventType, ExecutionUpdate } from "@nodebase/shared";
 import { eventBuffers, sseClients } from "@/services/sseServer.js";
 
+const BUFFER_TTL_MS = 2 * 60_000;
+const MAX_BUFFERED_UPDATES = 200;
+
+function bufferExecutionUpdate(executionId: string, update: string) {
+	const pendingUpdates = eventBuffers.get(executionId) ?? [];
+	if (!pendingUpdates.length)
+		setTimeout(() => {
+			if (eventBuffers.get(executionId) === pendingUpdates)
+				eventBuffers.delete(executionId);
+		}, BUFFER_TTL_MS).unref();
+	pendingUpdates.push(update);
+	if (pendingUpdates.length > MAX_BUFFERED_UPDATES) pendingUpdates.shift();
+	eventBuffers.set(executionId, pendingUpdates);
+}
+
 export const broadcastExecutionUpdate = (
 	jobData: {
 		liveUpdates?: boolean;
@@ -19,12 +34,10 @@ export const broadcastExecutionUpdate = (
 	const update =
 		`event: ${eventType}\n` + `data: ${JSON.stringify(executionUpdate)}\n\n`;
 
-	const controller = sseClients.get(jobData.executionId);
+	const controller = sseClients.get(jobData.executionId)?.controller;
 
 	if (!controller) {
-		const buf = eventBuffers.get(jobData.executionId) ?? [];
-		buf.push(update);
-		eventBuffers.set(jobData.executionId, buf);
+		bufferExecutionUpdate(jobData.executionId, update);
 		return;
 	}
 

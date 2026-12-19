@@ -1,4 +1,5 @@
-import { and, db, eq, workflowExecutionTable } from "@nodebase/db";
+import { and, cloudRole, db, eq, workflowExecutionTable } from "@nodebase/db";
+import { limits } from "@nodebase/shared/cloud";
 import { verifyJWT } from "@nodebase/shared/utils";
 
 type HandleUserAuth = {
@@ -47,7 +48,7 @@ const checkWorkflowStatus = async (executionId: string, userId: string) => {
 
 export const sseClients = new Map<
 	string,
-	Bun.ReadableStreamController<unknown>
+	{ userId: string; controller: Bun.ReadableStreamController<unknown> }
 >();
 export const eventBuffers = new Map<string, string[]>();
 
@@ -113,14 +114,25 @@ Bun.serve({
 				if (workflowResponse instanceof Response)
 					return withCors(workflowResponse);
 
+				const isFreeUser = (await cloudRole(authResult)) === "free";
+				const previous = sseClients.get(executionId);
+				if (isFreeUser && !previous && hasReachedStreamLimit(authResult))
+					return withCors(
+						new Response("Live stream limit reached", { status: 429 }),
+					);
+				previous?.controller.close();
+				let current: Bun.ReadableStreamController<unknown>;
 				const stream = new ReadableStream({
 					start(controller) {
+						current = controller;
+
 						const pendingUpdates = eventBuffers.get(executionId) ?? [];
 						for (const update of pendingUpdates) {
 							controller.enqueue(update);
 						}
 
-						sseClients.set(executionId, controller);
+						eventBuffers.delete(executionId);
+						sseClients.set(executionId, { userId: authResult, controller });
 
 						controller.enqueue(
 							`data: ${JSON.stringify({
@@ -130,7 +142,9 @@ Bun.serve({
 					},
 
 					cancel() {
-						sseClients.delete(executionId);
+						if (current === sseClients.get(executionId)?.controller) {
+							sseClients.delete(executionId);
+						}
 					},
 				});
 
@@ -148,3 +162,13 @@ Bun.serve({
 		},
 	},
 });
+
+function hasReachedStreamLimit(userId: string) {
+	let activeStreams = 0;
+	for (const client of sseClients.values()) {
+		if (client.userId !== userId) continue;
+		activeStreams++;
+		if (activeStreams >= limits.subscriptions) return true;
+	}
+	return false;
+}
