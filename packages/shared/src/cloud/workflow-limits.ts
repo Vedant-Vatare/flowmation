@@ -40,7 +40,10 @@ const restrictedDestinationTasks = [
 	"action.jira",
 ];
 
-export function checkNodeRestrictions(node: WorkflowNode) {
+export function checkNodeRestrictions(node: {
+	task: WorkflowNode["task"];
+	parameters: readonly { name: string; value?: unknown }[];
+}) {
 	const operation = node.parameters?.find(
 		(parameter) => parameter.name === "operation",
 	)?.value;

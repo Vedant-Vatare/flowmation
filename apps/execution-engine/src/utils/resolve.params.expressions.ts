@@ -1,4 +1,5 @@
 import type { NodeParameters, NodePropertyType } from "@nodebase/shared";
+import { CloudLimit, cloud, limits } from "@nodebase/shared/cloud";
 import { getNodeOutput } from "@/services/executionStore.js";
 
 const EXPRESSION_REGEX = /\{\{\s*([^}.]+?)(?:\.([^}]+?))?\s*\}\}/g;
@@ -64,6 +65,7 @@ async function resolveValue(
 	}
 
 	let result = str;
+	let resolvedBytes = cloud ? Buffer.byteLength(str) : 0;
 	for (const match of matches) {
 		const [full, nodeName, path] = match;
 		if (!full || !nodeName) continue;
@@ -78,7 +80,15 @@ async function resolveValue(
 					? JSON.stringify(val)
 					: String(val);
 
-		result = result.replace(full, stringified);
+		if (cloud) {
+			resolvedBytes += Buffer.byteLength(stringified) - Buffer.byteLength(full);
+			if (resolvedBytes > limits.runBytes)
+				throw new CloudLimit(
+					"expression",
+					"Resolved expression exceeds safe size.",
+				);
+		}
+		result = result.replace(full, () => stringified);
 	}
 
 	return result;
