@@ -1,13 +1,18 @@
 import {
+	cloudRole,
 	db,
 	eq,
+	finishRun,
+	reserveExecution,
 	userWorkflowsTable,
 	workflowExecutionTable,
 	workflowSnapshotsTable,
 } from "@nodebase/db";
 import { addWorkflowInQueue, type WorkflowTriggerType } from "@nodebase/queue";
+import { checkGraph, limits } from "@nodebase/shared/cloud";
 import createHttpError from "http-errors";
 import { nanoid } from "nanoid";
+import { limitRequests } from "./auth-rate-limit.js";
 
 const WORKFLOW_NAME_MAX_LENGTH = 255;
 
@@ -73,26 +78,63 @@ export const enqueueWorkflow = async (
 		throw createHttpError.BadRequest("This trigger requires a workflow call");
 	}
 
-	const [workflowExecution] = await db
-		.insert(workflowExecutionTable)
-		.values({
-			id: executionData.executionId,
-			workflowId: executionData.workflowId,
-			status: "running",
-			userId: executionData.userId,
-		})
-		.returning({ id: workflowExecutionTable.id });
+	const isWebhook = executionData.triggerType === "webhook";
+	if (
+		isWebhook &&
+		!snapshot.nodes.some(
+			(node) =>
+				node.id === executionData.triggerNodeId &&
+				node.type === "trigger" &&
+				!node.settings.disabled,
+		)
+	) {
+		throw createHttpError.NotFound("Inactive trigger");
+	}
+	const isFreeUser = (await cloudRole(executionData.userId)) === "free";
+	checkGraph(snapshot.nodes, snapshot.connections, isFreeUser);
+	if (isFreeUser && isWebhook) await checkWebhookRateLimits(executionData);
 
-	if (!workflowExecution)
-		throw createHttpError.InternalServerError(
-			"error occured while creating workflow execution",
-		);
+	const executionId = executionData.executionId ?? crypto.randomUUID();
+	await reserveExecution({ userId: executionData.userId, executionId });
+	let executionCreated = false;
+	try {
+		const [workflowExecution] = await db
+			.insert(workflowExecutionTable)
+			.values({
+				id: executionId,
+				workflowId: executionData.workflowId,
+				status: "running",
+				userId: executionData.userId,
+			})
+			.returning({ id: workflowExecutionTable.id });
 
-	await addWorkflowInQueue({
-		executionId: workflowExecution.id,
-		nodes: snapshot.nodes,
-		connections: snapshot.connections,
-		...executionData,
-	});
-	return workflowExecution.id;
+		if (!workflowExecution)
+			throw createHttpError.InternalServerError(
+				"Could not create workflow execution",
+			);
+
+		executionCreated = true;
+		await addWorkflowInQueue({
+			nodes: snapshot.nodes,
+			connections: snapshot.connections,
+			...executionData,
+			executionId: workflowExecution.id,
+		});
+		return workflowExecution.id;
+	} catch (error) {
+		await finishRun(executionId);
+		if (executionCreated)
+			await db
+				.delete(workflowExecutionTable)
+				.where(eq(workflowExecutionTable.id, executionId));
+		throw error;
+	}
 };
+
+async function checkWebhookRateLimits({
+	triggerNodeId,
+	userId,
+}: ExecutionData) {
+	await limitRequests(`hook:endpoint:${triggerNodeId}`, limits.endpoint, 60);
+	await limitRequests(`hook:user:${userId}`, limits.webhooks, 60);
+}

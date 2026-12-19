@@ -2,6 +2,8 @@ import {
 	and,
 	db,
 	eq,
+	finishRun,
+	reserveExecution,
 	userWorkflowsTable,
 	workflowSnapshotsTable,
 } from "@nodebase/db";
@@ -114,9 +116,17 @@ export const runWorkflowNodeExecutor = async (
 		};
 	}
 
+	const rootId = job.rootId ?? executionId;
+	await reserveExecution({
+		userId,
+		executionId: childExecutionId,
+		rootId,
+		callerWorkflowIds,
+	});
 	await addWorkflowInQueue(
 		{
 			...snapshot,
+			rootId,
 			executionId: childExecutionId,
 			workflowId: targetWorkflowId,
 			userId,
@@ -126,7 +136,10 @@ export const runWorkflowNodeExecutor = async (
 			callerWorkflowIds,
 		},
 		childExecutionId,
-	);
+	).catch(async (error) => {
+		await finishRun(childExecutionId);
+		throw error;
+	});
 
 	return {
 		success: true,

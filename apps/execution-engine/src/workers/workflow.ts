@@ -1,4 +1,13 @@
-import { validateWorkflowExecution } from "@nodebase/db";
+import {
+	cloudRole,
+	finishRun,
+	getRemainingRuntimeMs,
+	pauseRun,
+	recordNodeAttempt,
+	recordNodeOutput,
+	startExecution,
+	validateWorkflowExecution,
+} from "@nodebase/db";
 import {
 	addNodeInQueue,
 	connection,
@@ -15,7 +24,14 @@ import {
 	getNodeErrorSetting,
 	validateErrorConnections,
 } from "@nodebase/shared";
-import { type Job, QueueEvents, UnrecoverableError, Worker } from "bullmq";
+import { CloudLimit, checkGraph, cloud, limits } from "@nodebase/shared/cloud";
+import {
+	DelayedError,
+	type Job,
+	QueueEvents,
+	UnrecoverableError,
+	Worker,
+} from "bullmq";
 import { executeTriggerNode } from "@/executer.js";
 import { getLoopItems } from "@/nodes/actions/loop.node.js";
 import {
@@ -23,7 +39,11 @@ import {
 	deleteWorkflowExecutionQuery,
 	updateWorkflowStatusQuery,
 } from "@/queries/workflow.executions.js";
-import { getNodeOutput, storeNodeOutput } from "@/services/executionStore.js";
+import {
+	getNodeOutput,
+	retainExecutionOutputsForWait,
+	storeNodeOutput,
+} from "@/services/executionStore.js";
 import type { TriggerNodeExecutorOutput } from "@/types/nodes.js";
 import {
 	getResolvedParams,
@@ -56,12 +76,70 @@ export type WorkflowReviewHandlers = {
 	finishWorkflow: typeof finishWorkflow;
 };
 
+async function startRun(job: Job<WorkflowJobPayload>, token?: string) {
+	try {
+		const isFreeUser = (await cloudRole(job.data.userId)) === "free";
+		checkGraph(job.data.nodes, job.data.connections, isFreeUser);
+		await startExecution(job.data);
+	} catch (error) {
+		if (
+			error instanceof CloudLimit &&
+			error.code === "busy" &&
+			(job.data.triggerType !== "schedule" || job.data.waitCheckpoint)
+		) {
+			await job.moveToDelayed(Date.now() + 3000, token);
+			throw new DelayedError();
+		}
+		throw error;
+	}
+}
+
+async function resumeAfterWait(
+	job: Job<WorkflowJobPayload>,
+	token: string | undefined,
+	checkpoint: NonNullable<WorkflowJobPayload["waitCheckpoint"]>,
+) {
+	await startRun(job, token);
+	const { previous, next, pending, ports, failed, error } = checkpoint;
+	if (!previous)
+		throw new UnrecoverableError(
+			"Missing previous execution in wait checkpoint",
+		);
+	const nodesById = new Map(job.data.nodes.map((node) => [node.id, node]));
+	const pendingNodes = pending.map((nodeId) => {
+		const node = nodesById.get(nodeId);
+		if (!node)
+			throw new UnrecoverableError("Missing pending node in wait checkpoint");
+		return node;
+	});
+	await job.updateData({ ...job.data, waitCheckpoint: undefined });
+	await handlePreviousNodeExecution({
+		...job.data,
+		node: previous.node,
+		previousNodeExecution: previous,
+	});
+	const result = await handleSequentialNodeExecution(
+		job,
+		token,
+		next ? nodesById.get(next) : undefined,
+		pendingNodes,
+		{
+			selectedPorts: new Map(ports),
+			nodeFailed: failed,
+			lastError: error,
+		},
+	);
+	return finishWorkflow(job, result);
+}
+
 export const workflowWorker = new Worker(
 	WORKFLOW_QUEUE_NAME,
 	async (job: Job<WorkflowJobPayload>, token) => {
 		if (job.data.triggerType === "schedule" && !job.data.executionId)
 			await job.updateData({ ...job.data, executionId: crypto.randomUUID() });
 
+		if (job.data.waitCheckpoint)
+			return resumeAfterWait(job, token, job.data.waitCheckpoint);
 		const review = await resumeWorkflowReview(job, token, {
 			getNextNode,
 			executeNodes: handleSequentialNodeExecution,
@@ -69,6 +147,8 @@ export const workflowWorker = new Worker(
 		});
 
 		if (review) return review.result;
+		await startRun(job, token);
+		await recordNodeAttempt(job.data.userId, job.data.executionId);
 
 		console.log(
 			`loading workflow: ${job.data.workflowId} via ${job.data.triggerType ?? "unknown"}`,
@@ -119,6 +199,7 @@ async function finishWorkflow(
 	job: Job<WorkflowJobPayload>,
 	result: WorkflowResult,
 ) {
+	await finishRun(job.data.executionId);
 	if (result?.removeRecord) {
 		await deleteWorkflowExecutionQuery(job.data.executionId);
 		console.log("workflow was recorded!", job.data.executionId);
@@ -160,8 +241,9 @@ async function finishWorkflow(
 workflowWorker.on(
 	"failed",
 	async (job: Job<WorkflowJobPayload> | undefined, err: Error) => {
-		if (!job) return;
-		console.error(err);
+		if (!job?.data.executionId) return;
+		await finishRun(job.data.executionId);
+		console.error(cloud ? err.name : err);
 
 		await updateWorkflowStatusQuery(
 			job.data.executionId,
@@ -176,7 +258,7 @@ workflowWorker.on(
 );
 
 workflowWorker.on("error", (err) => {
-	console.error(err);
+	console.error(cloud ? err.name : err);
 });
 
 type WorkflowTrigger = {
@@ -237,10 +319,14 @@ const handleWorkflowTrigger = async (
 
 	const nodeExecution = await executeTriggerNode(triggerNode, job);
 	if (!nodeExecution?.success) {
-		console.log("trigger node execution error:", nodeExecution?.message);
 		throw new UnrecoverableError("failed to execute trigger node");
 	}
 
+	await recordNodeOutput(
+		job.data.userId,
+		job.data.executionId,
+		nodeExecution.output,
+	);
 	await recordNodeCompletion(
 		{
 			node: triggerNode,
@@ -283,7 +369,11 @@ const handleSequentialNodeExecution = async (
 		state?.selectedPorts ??
 		new Map<string, string[]>([[job.data.triggerNodeId, ["default"]]]);
 
+	const isFreeUser = (await cloudRole(userId)) === "free";
+	let traversals = 0;
 	while (currentNode) {
+		if (isFreeUser && ++traversals > limits.attempts * limits.nodes)
+			throw new UnrecoverableError("Workflow traversal limit exceeded");
 		const node = currentNode;
 
 		const preExecutionResult = await currentNodePreExecution({
@@ -298,6 +388,9 @@ const handleSequentialNodeExecution = async (
 			continue;
 		}
 
+		const remainingRuntimeMs = isFreeUser
+			? await getRemainingRuntimeMs(userId, executionId)
+			: undefined;
 		const nodeJob = await addNodeInQueue(
 			{
 				node,
@@ -308,16 +401,25 @@ const handleSequentialNodeExecution = async (
 				nodeData: preExecutionResult?.data,
 				previousNodeExecution: previousExecution,
 				callerWorkflowIds: job.data.callerWorkflowIds,
+				rootId: job.data.rootId ?? executionId,
 				childExecutionId:
 					node.task === "action.run_workflow" ? crypto.randomUUID() : undefined,
 			},
-			{ ...nodeConfigs, ...nodeRetryOptions(node.settings.retryCount) },
+			{
+				...nodeConfigs,
+				...nodeRetryOptions(
+					isFreeUser
+						? Math.min(node.settings.retryCount ?? 0, limits.retries)
+						: node.settings.retryCount,
+				),
+			},
 		);
 
 		let nodeExecution: WorkflowNodesWorker;
 		try {
 			nodeExecution = (await nodeJob.waitUntilFinished(
 				nodeQueueEvents,
+				remainingRuntimeMs,
 			)) as WorkflowNodesWorker;
 		} catch (error) {
 			lastError =
@@ -344,6 +446,7 @@ const handleSequentialNodeExecution = async (
 		}
 
 		if (nodeExecution.review) {
+			await pauseRun(job.data);
 			return pauseForReview({
 				job,
 				token,
@@ -384,6 +487,25 @@ const handleSequentialNodeExecution = async (
 			globalPendingBranches,
 		);
 
+		if (cloud && nodeConfigs.delay) {
+			const delay = nodeConfigs.delay;
+			await pauseRun(job.data, delay);
+			await retainExecutionOutputsForWait(executionId, delay);
+			const next = currentNode ?? globalPendingBranches.pop();
+			await job.updateData({
+				...job.data,
+				waitCheckpoint: {
+					next: next?.id,
+					pending: globalPendingBranches.map((n) => n.id),
+					ports: [...selectedPorts],
+					failed: nodeFailed,
+					error: lastError,
+					previous: previousExecution,
+				},
+			});
+			await job.moveToDelayed(Date.now() + delay, token);
+			throw new DelayedError();
+		}
 		if (!currentNode) {
 			if (globalPendingBranches.length > 0) {
 				currentNode = globalPendingBranches.pop();
@@ -537,6 +659,11 @@ const currentNodePreExecution = async ({
 		const rawValue = params.field?.value;
 
 		const items = getLoopItems(rawValue);
+		if (
+			items.length > limits.loop &&
+			(await cloudRole(jobData.userId)) === "free"
+		)
+			throw new UnrecoverableError("Cloud loop limit exceeded");
 
 		if (!items || items.length === 0) {
 			const emptyState: LoopState = {

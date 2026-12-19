@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from "node:crypto";
 import {
 	and,
 	db,
@@ -7,14 +6,10 @@ import {
 	integrationTriggerStateTable as triggerStates,
 	userWorkflowsTable as workflows,
 } from "@nodebase/db";
-import { addWorkflowInQueue } from "@nodebase/queue";
+
 import { googleCalendarTriggerNodeSchema } from "@nodebase/shared";
 import { z } from "zod";
-import {
-	acceptTriggerEvent,
-	claimTriggerEvent,
-	releaseTriggerEvent,
-} from "../webhook-utils.js";
+import { enqueueTriggerEvent } from "../enqueue-trigger-event.js";
 import {
 	GoogleCalendarApiError,
 	getGoogleCalendarEventPage,
@@ -232,40 +227,14 @@ const syncGoogleCalendarTrigger = async (
 			);
 		}
 		for (const change of changes) {
-			const claim = await claimTriggerEvent(
-				state.workflowId,
-				state.triggerNodeId,
-				change.sourceId,
-			);
-			if (!claim) continue;
-			try {
-				const jobId = createHash("sha256")
-					.update(
-						JSON.stringify([
-							state.workflowId,
-							state.triggerNodeId,
-							change.sourceId,
-						]),
-					)
-					.digest("hex");
-				await addWorkflowInQueue(
-					{
-						executionId: randomUUID(),
-						workflowId: state.workflowId,
-						userId: record.userId,
-						triggerNodeId: state.triggerNodeId,
-						triggerType: "webhook",
-						triggerData: change.data,
-						nodes,
-						connections,
-					},
-					jobId,
-				);
-				await acceptTriggerEvent(claim);
-			} catch (error) {
-				await releaseTriggerEvent(claim);
-				throw error;
-			}
+			await enqueueTriggerEvent(change.sourceId, {
+				workflowId: state.workflowId,
+				triggerNodeId: state.triggerNodeId,
+				userId: record.userId,
+				triggerData: change.data,
+				nodes,
+				connections,
+			});
 		}
 		await saveGoogleCalendarState(tx, state.id, {
 			...value,

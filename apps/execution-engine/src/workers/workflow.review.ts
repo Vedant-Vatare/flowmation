@@ -1,9 +1,12 @@
 import {
 	and,
+	cloudRuns,
 	db,
 	eq,
 	nodeExecutionTable,
+	recordNodeOutput,
 	sql,
+	startExecution,
 	workflowExecutionTable,
 } from "@nodebase/db";
 import type { WorkflowJobPayload } from "@nodebase/queue";
@@ -16,6 +19,7 @@ import {
 	type StoredHumanReview,
 	type WorkflowNode,
 } from "@nodebase/shared";
+import { CloudLimit, cloud } from "@nodebase/shared/cloud";
 import { DelayedError, type Job, UnrecoverableError } from "bullmq";
 import {
 	restoreExecutionOutputs,
@@ -119,7 +123,25 @@ export const resumeWorkflowReview = async (
 	if (!saved)
 		throw new UnrecoverableError("The review node was removed from this run.");
 	const review = saved.review;
+	if (cloud) {
+		const run = await db.query.cloudRuns.findFirst({
+			where: eq(cloudRuns.id, job.data.executionId),
+		});
+		if (
+			!run ||
+			run.state !== "review" ||
+			(run.expires && +run.expires <= Date.now())
+		)
+			throw new UnrecoverableError("Review expired or stopped");
+	}
 	if (!review?.decision) return waitForReview(job, token);
+	try {
+		await startExecution(job.data);
+	} catch (error) {
+		if (error instanceof CloudLimit && error.code === "busy")
+			return waitForReview(job, token);
+		throw error;
+	}
 
 	const [claimed] = await db
 		.update(workflowExecutionTable)
@@ -151,6 +173,7 @@ export const resumeWorkflowReview = async (
 		note: response.note ?? "",
 	};
 
+	await recordNodeOutput(job.data.userId, job.data.executionId, output);
 	await restoreExecutionOutputs(job.data.executionId, checkpoint.outputs);
 
 	await recordNodeCompletion(

@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from "node:crypto";
 import {
 	and,
 	credentialsTable,
@@ -10,16 +9,12 @@ import {
 	integrationTriggerStateTable as triggerStates,
 	userWorkflowsTable as workflows,
 } from "@nodebase/db";
-import { addIntegrationEvent, addWorkflowInQueue } from "@nodebase/queue";
+import { addIntegrationEvent } from "@nodebase/queue";
 import { gmailTriggerNodeSchema, type WorkflowNode } from "@nodebase/shared";
 import createHttpError from "http-errors";
 import { z } from "zod";
+import { enqueueTriggerEvent } from "../enqueue-trigger-event.js";
 import type { TriggerSetup } from "../triggers.registry.js";
-import {
-	acceptTriggerEvent,
-	claimTriggerEvent,
-	releaseTriggerEvent,
-} from "../webhook-utils.js";
 import {
 	GmailApiError,
 	type GmailMessage,
@@ -557,38 +552,14 @@ const syncGmailTrigger = async (id: string, notifiedHistoryId?: string) => {
 		}
 		for (const email of emails) {
 			const sourceId = `gmail:${state.resourceKey}:${email.id}`;
-			const claim = await claimTriggerEvent(
-				state.workflowId,
-				state.triggerNodeId,
-				sourceId,
-			);
-			if (!claim) {
-				continue;
-			}
-			try {
-				const jobId = createHash("sha256")
-					.update(
-						JSON.stringify([state.workflowId, state.triggerNodeId, sourceId]),
-					)
-					.digest("hex");
-				await addWorkflowInQueue(
-					{
-						executionId: randomUUID(),
-						workflowId: state.workflowId,
-						userId: record.userId,
-						triggerNodeId: state.triggerNodeId,
-						triggerType: "webhook",
-						triggerData: email.data,
-						nodes,
-						connections,
-					},
-					jobId,
-				);
-				await acceptTriggerEvent(claim);
-			} catch (error) {
-				await releaseTriggerEvent(claim);
-				throw error;
-			}
+			await enqueueTriggerEvent(sourceId, {
+				workflowId: state.workflowId,
+				triggerNodeId: state.triggerNodeId,
+				userId: record.userId,
+				triggerData: email.data,
+				nodes,
+				connections,
+			});
 		}
 		await saveGmailState(tx, id, {
 			...value,

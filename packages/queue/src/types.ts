@@ -16,6 +16,15 @@ export type WorkflowTriggerType =
 	| "workflow";
 
 export type WorkflowJobPayload = {
+	rootId?: string;
+	waitCheckpoint?: {
+		next?: string;
+		pending: string[];
+		ports: [string, string[]][];
+		failed: boolean;
+		error?: string;
+		previous: PreviousExecution;
+	};
 	executionId: string;
 	workflowId: string;
 	userId: string;
@@ -52,6 +61,7 @@ export type LoopState = {
 };
 
 export type NodeJobPayload = {
+	rootId?: string;
 	userId?: string;
 	executionId: string;
 	workflowId: string;
