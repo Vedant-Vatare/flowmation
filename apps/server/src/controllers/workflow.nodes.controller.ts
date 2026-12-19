@@ -1,8 +1,10 @@
 import {
 	and,
+	checkResource,
 	db,
 	eq,
 	exists,
+	guardedInsert,
 	inArray,
 	type SQL,
 	sql,
@@ -42,25 +44,28 @@ export const addNodeInWorkflow = async (req: Request, res: Response) => {
 			throw createHttpError.NotFound("workflow not found");
 		}
 		await validateCredential(node, userId);
-		const [userWorkflowNode] = await db
-			.insert(workflowNodesTable)
-			.values({
-				id: node.id,
-				workflowId: node.workflowId,
-				nodeId: node.nodeId,
-				name: node.name,
-				task: node.task,
-				description: node.description,
-				type: node.type,
-				parameters: node.parameters,
-				credentialId: node.credentialId ?? null,
-				settings: node.settings,
-				positionX: node.positionX ?? null,
-				positionY: node.positionY ?? null,
-				outputPorts: getNodeOutputPorts(node),
-				inputPorts: node.inputPorts ?? null,
-			})
-			.returning();
+		const values = {
+			id: node.id,
+			workflowId: node.workflowId,
+			nodeId: node.nodeId,
+			name: node.name,
+			task: node.task,
+			description: node.description,
+			type: node.type,
+			parameters: node.parameters,
+			credentialId: node.credentialId ?? null,
+			settings: node.settings,
+			positionX: node.positionX ?? null,
+			positionY: node.positionY ?? null,
+			outputPorts: getNodeOutputPorts(node),
+			inputPorts: node.inputPorts ?? null,
+		};
+		const [userWorkflowNode] = await guardedInsert(
+			userId,
+			"nodes",
+			node.workflowId,
+			(tx) => tx.insert(workflowNodesTable).values(values).returning(),
+		);
 
 		return res
 			.status(201)
@@ -101,6 +106,8 @@ export const insertNodeOnConnection = async (req: Request, res: Response) => {
 	await validateCredential(node, userId);
 
 	const result = await db.transaction(async (tx) => {
+		await checkResource(tx, userId, "nodes", node.workflowId);
+		await checkResource(tx, userId, "connections", node.workflowId);
 		const [edge] = await tx
 			.select({ connection: workflowConnectionsTable })
 			.from(workflowConnectionsTable)

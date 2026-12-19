@@ -5,6 +5,7 @@ import {
 	db,
 	eq,
 	exists,
+	guardedInsert,
 	integrationTriggerStateTable,
 	or,
 	sql,
@@ -487,17 +488,13 @@ export const oauthCallback = async (req: Request, res: Response) => {
 			);
 		credentialId = updated.id;
 	} else {
-		const [created] = await db
-			.insert(credentialsTable)
-			.values({
-				userId: userId,
-				provider: provider,
-				name: credentialName,
-				type: "oauth",
-				...tokenValues,
-			})
-			.returning({ id: credentialsTable.id });
-		credentialId = created?.id;
+		credentialId = await insertCredential({
+			userId,
+			provider,
+			name: credentialName,
+			type: "oauth",
+			...tokenValues,
+		});
 	}
 
 	if (isPopup) {
@@ -548,18 +545,27 @@ export const saveApiKey = async (req: Request, res: Response) => {
 
 	const credentialType = def.type === "database" ? "database" : "apiKey";
 
-	const [credential] = await db
-		.insert(credentialsTable)
-		.values({
-			userId,
-			provider,
-			name,
-			type: credentialType,
-			fields: encryptedFields,
-		})
-		.returning({ id: credentialsTable.id });
+	const credentialId = await insertCredential({
+		userId,
+		provider,
+		name,
+		type: credentialType,
+		fields: encryptedFields,
+	});
 
-	return res
-		.status(201)
-		.json({ message: "Credential saved", credentialId: credential?.id });
+	return res.status(201).json({ message: "Credential saved", credentialId });
 };
+
+async function insertCredential(values: typeof credentialsTable.$inferInsert) {
+	const [credential] = await guardedInsert(
+		values.userId,
+		"credentials",
+		undefined,
+		(tx) =>
+			tx
+				.insert(credentialsTable)
+				.values(values)
+				.returning({ id: credentialsTable.id }),
+	);
+	return credential?.id;
+}

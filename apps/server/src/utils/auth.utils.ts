@@ -1,4 +1,11 @@
-import { adminstable, db, eq, localAccountsTable } from "@nodebase/db";
+import {
+	adminstable,
+	cloudRole,
+	db,
+	eq,
+	localAccountsTable,
+} from "@nodebase/db";
+import { cloud } from "@nodebase/shared/cloud";
 import { verifyJWT } from "@nodebase/shared/utils";
 import type { NextFunction, Request, Response } from "express";
 import createHttpError from "http-errors";
@@ -43,6 +50,8 @@ export const authenticateUser = asyncHandler(
 					: "Sign in to continue.",
 			);
 		}
+		res.locals.cloudRole = await cloudRole(res.locals.userId);
+		if (res.locals.cloudRole === "admin") return next();
 		return authenticatedApiLimit(req, res, next);
 	},
 );
@@ -55,12 +64,12 @@ export const authenticateAdminUser = asyncHandler(
 		try {
 			const { userId } = await verifyJWT(token);
 
-			const [isAdmin] = await db
-				.select()
-				.from(adminstable)
-				.where(eq(adminstable.userId, userId));
+			const admin = await db.query.adminstable.findFirst({
+				where: eq(adminstable.userId, userId),
+				columns: { id: true },
+			});
 
-			if (!isAdmin) throw createHttpError.Unauthorized("Authentication failed");
+			if (!admin) throw createHttpError.Unauthorized("Authentication failed");
 
 			res.locals.userId = userId;
 		} catch (error: unknown) {
@@ -74,6 +83,8 @@ export const authenticateAdminUser = asyncHandler(
 			}
 			throw createHttpError.Unauthorized("Authentication failed");
 		}
+		res.locals.cloudRole = cloud ? "admin" : "local";
+		if (cloud) return next();
 		return authenticatedApiLimit(req, res, next);
 	},
 );

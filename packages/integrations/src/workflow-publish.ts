@@ -1,5 +1,6 @@
 import {
 	and,
+	cloudRole,
 	db,
 	eq,
 	workflowSnapshotsTable as snapshots,
@@ -7,6 +8,7 @@ import {
 	userWorkflowsTable as workflows,
 } from "@nodebase/db";
 import type { WorkflowConnection, WorkflowNode } from "@nodebase/shared";
+import { checkGraph } from "@nodebase/shared/cloud";
 import createHttpError from "http-errors";
 import { type TriggerSetup, triggerHandlers } from "./triggers.registry.js";
 
@@ -21,6 +23,8 @@ const changePublishedWorkflow = async (
 		.where(and(eq(workflows.id, workflowId), eq(workflows.userId, userId)));
 	if (!owner) throw createHttpError.NotFound("Workflow not found");
 	if (workflow) {
+		const isFreeUser = (await cloudRole(userId)) === "free";
+		checkGraph(workflow.nodes, workflow.connections, isFreeUser);
 		try {
 			await validateWorkflowGraph(
 				workflowId,

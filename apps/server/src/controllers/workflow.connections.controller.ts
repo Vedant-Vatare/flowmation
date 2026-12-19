@@ -2,6 +2,7 @@ import {
 	and,
 	db,
 	eq,
+	guardedInsert,
 	userWorkflowsTable,
 	workflowConnectionsTable,
 	workflowNodesTable,
@@ -33,10 +34,16 @@ export const addWorkflowConnection = async (req: Request, res: Response) => {
 	if (!userWorkflow) throw createHttpError.NotFound("workflow not found");
 
 	await validateEndpoints(workflowConnection);
-	const [newWorkflowConnection] = await db
-		.insert(workflowConnectionsTable)
-		.values(workflowConnection)
-		.returning();
+	const [newWorkflowConnection] = await guardedInsert(
+		userId,
+		"connections",
+		workflowConnection.workflowId,
+		(tx) =>
+			tx
+				.insert(workflowConnectionsTable)
+				.values(workflowConnection)
+				.returning(),
+	);
 
 	return res.status(201).json({
 		message: "node connections created",

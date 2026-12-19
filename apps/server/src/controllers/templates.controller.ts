@@ -1,4 +1,5 @@
 import {
+	checkResource,
 	db,
 	desc,
 	eq,
@@ -12,6 +13,7 @@ import {
 	workflowNodesTable,
 } from "@nodebase/db";
 import type { Template, TemplateData } from "@nodebase/shared";
+import { checkSize } from "@nodebase/shared/cloud";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
 import { isDBQueryError } from "@/utils/api.utils.js";
@@ -219,6 +221,10 @@ export const useTemplate = async (req: Request, res: Response) => {
 	if (!templateData) {
 		throw createHttpError.NotFound("template data not found");
 	}
+	if (res.locals.cloudRole === "free") {
+		checkSize("nodes", templateData.nodes.length);
+		checkSize("connections", templateData.connections.length);
+	}
 
 	const tasks = [...new Set(templateData.nodes.map((n) => n.task))];
 
@@ -239,6 +245,7 @@ export const useTemplate = async (req: Request, res: Response) => {
 
 	const createWorkflow = async (name: string) => {
 		return db.transaction(async (tx) => {
+			await checkResource(tx, userId, "workflows");
 			const [created] = await tx
 				.insert(userWorkflowsTable)
 				.values({

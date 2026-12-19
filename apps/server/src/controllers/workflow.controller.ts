@@ -1,7 +1,10 @@
 import {
 	and,
+	checkResource,
+	cloudRuns,
 	db,
 	eq,
+	guardedInsert,
 	inArray,
 	nodesTable,
 	sql,
@@ -28,6 +31,7 @@ import {
 	type WorkflowFile,
 	workflowFileSchema,
 } from "@nodebase/shared";
+import { checkSize, cloud, limits } from "@nodebase/shared/cloud";
 import { parseScheduleParams } from "@nodebase/shared/utils";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
@@ -74,10 +78,16 @@ export const createWorkflow = async (req: Request, res: Response) => {
 	try {
 		const userId = res.locals.userId as string;
 		const workflow = req.body as CreateWorkflow;
-		const [userWorkflow] = await db
-			.insert(userWorkflowsTable)
-			.values({ ...workflow, userId, status: "inactive" })
-			.returning();
+		const [userWorkflow] = await guardedInsert(
+			userId,
+			"workflows",
+			undefined,
+			(tx) =>
+				tx
+					.insert(userWorkflowsTable)
+					.values({ ...workflow, userId, status: "inactive" })
+					.returning(),
+		);
 
 		return res
 			.status(201)
@@ -354,6 +364,16 @@ export const deleteWorkflow = async (req: Request, res: Response) => {
 				...jobs.executionIds,
 			]),
 		];
+		if (cloud && executionIds.length)
+			await tx
+				.update(cloudRuns)
+				.set({ state: "done", expires: null })
+				.where(
+					and(
+						eq(cloudRuns.owner, workflow.userId),
+						inArray(cloudRuns.id, executionIds),
+					),
+				);
 		const nodes = await tx
 			.select({ id: workflowNodesTable.id })
 			.from(workflowNodesTable)
@@ -399,8 +419,22 @@ export const exportWorkflow = async (req: Request, res: Response) => {
 	return res.status(200).json(file);
 };
 
+function checkImportLimits(file: WorkflowFile, declaredBytes: number) {
+	checkSize("nodes", file.nodes.length);
+	checkSize("connections", file.connections.length);
+	if (
+		declaredBytes > limits.importBytes ||
+		Buffer.byteLength(JSON.stringify(file)) > limits.importBytes
+	)
+		throw createHttpError.PayloadTooLarge(
+			"Cloud imports must be 5 MB or smaller.",
+		);
+}
+
 export const importWorkflow = async (req: Request, res: Response) => {
 	const file = req.body as WorkflowFile;
+	if (res.locals.cloudRole === "free")
+		checkImportLimits(file, Number(req.headers["content-length"]));
 	const tasks = [...new Set(file.nodes.map((node) => node.task))];
 	const catalog = tasks.length
 		? await db.select().from(nodesTable).where(inArray(nodesTable.task, tasks))
@@ -412,6 +446,7 @@ export const importWorkflow = async (req: Request, res: Response) => {
 			throw createHttpError.BadRequest(`Unsupported node: ${node.task}`);
 	}
 	const workflow = await db.transaction(async (tx) => {
+		await checkResource(tx, res.locals.userId, "workflows");
 		let created: typeof userWorkflowsTable.$inferSelect | undefined;
 		for (let copy = 1; !created; copy++) {
 			const name = `Imported Workflow #${copy}`;

@@ -1,4 +1,5 @@
 import { DrizzleQueryError } from "@nodebase/db";
+import { CloudLimit, cloud } from "@nodebase/shared/cloud";
 import type {
 	ErrorRequestHandler,
 	NextFunction,
@@ -102,6 +103,10 @@ export const isDBQueryError = (error: unknown): { code: string } | null => {
 };
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+	if (err instanceof CloudLimit)
+		return res
+			.status(err.statusCode)
+			.json({ code: err.code, message: err.message, resetAt: err.resetAt });
 	const dbErrorMap = {
 		"22P02": { status: 400, message: "the id provided is not in valid format" },
 		"23505": { status: 409, message: "Duplicate entry exists" },
@@ -117,7 +122,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 	if (dbError) {
 		const errorCode = dbError.code as keyof typeof dbErrorMap;
 		const mappedError = dbErrorMap[errorCode];
-		console.error("Database request failed", err);
+		console.error("Database request failed", cloud ? errorCode : err);
 
 		if (mappedError) {
 			return res.status(mappedError.status).json({
@@ -150,7 +155,10 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 		statusCode < 500 &&
 		err instanceof Error &&
 		!("expose" in err && err.expose === false);
-	if (statusCode >= 500) console.error("Request failed", err);
+	if (statusCode >= 500) {
+		const errorName = err instanceof Error ? err.name : "unknown";
+		console.error("Request failed", cloud ? errorName : err);
+	}
 	const message = canExpose
 		? err.message
 		: "Something went wrong. Please try again.";

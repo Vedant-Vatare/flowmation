@@ -7,6 +7,7 @@ import type {
 	userSignup,
 	VerifySignup,
 } from "@nodebase/shared";
+import { cloud, limits } from "@nodebase/shared/cloud";
 import { createJWT } from "@nodebase/shared/utils";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
@@ -43,6 +44,14 @@ export async function startEmailSignup(req: Request, res: Response) {
 		);
 	await limitRequests(`signup:send:ip:${req.ip}`, 30, 600);
 	await limitRequests(`signup:send:email:${email}`, 1, 60);
+	if (cloud) {
+		await limitRequests(`signup:hour:ip:${req.ip}`, limits.signupPerIP, 3600);
+		await limitRequests(
+			`signup:hour:email:${email.toLowerCase()}`,
+			limits.signupPerEmail,
+			3600,
+		);
+	}
 	const [existing] = await db
 		.select({ id: usersTable.id })
 		.from(usersTable)
