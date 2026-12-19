@@ -4,7 +4,7 @@ export const NODE_TIMEOUT_MESSAGE = "Node execution timeout reached";
 export const DEFAULT_NODE_TIMEOUT_MS = 30_000;
 
 type TimedExecution<T> = {
-	run: () => Promise<T>;
+	run: (signal: AbortSignal) => Promise<T>;
 	timeoutMs: number;
 	signal: AbortSignal;
 	cancel: (reason: string) => void;
@@ -64,7 +64,7 @@ export async function runWithNodeTimeout<T>({
 			.then(() => {
 				executionSignal.throwIfAborted();
 
-				return run();
+				return run(executionSignal);
 			})
 			.then(
 				(value) => finish(() => resolve(value)),

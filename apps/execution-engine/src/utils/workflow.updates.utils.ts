@@ -1,4 +1,6 @@
+import { recordNodeOutput } from "@nodebase/db";
 import type { NodeJobPayload } from "@nodebase/queue";
+import { cloud } from "@nodebase/shared/cloud";
 import {
 	completeNodeExecutionQuery,
 	createNodeExecutionQuery,
@@ -63,7 +65,7 @@ export const recordNodeExecutionFailed = async (
 	finalAttempt = true,
 	errorOutput?: unknown,
 ) => {
-	const nodeOutput =
+	let nodeOutput =
 		errorOutput ??
 		(finalAttempt && jobData.node.settings?.alwaysOutputData
 			? jobData.node.settings?.fallbackOutputData
@@ -71,6 +73,13 @@ export const recordNodeExecutionFailed = async (
 	if (!jobData.nodeExecutionId)
 		throw new Error("node execution cannot be undefined");
 
+	if (cloud && jobData.userId) {
+		try {
+			await recordNodeOutput(jobData.userId, jobData.executionId, nodeOutput);
+		} catch {
+			nodeOutput = "Execution stopped or output limit exceeded.";
+		}
+	}
 	const nodeDbUpdate = NodeExecutionFailedQuery(
 		jobData.nodeExecutionId,
 		nodeOutput,
