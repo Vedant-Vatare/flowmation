@@ -158,8 +158,8 @@ function Closing() {
 						<h3>Flowmation Cloud</h3>
 						<strong>Free</strong>
 						<p>
-							Run workflows on Flowmation Cloud without managing a server.
-							Follow each step in real time with execution logs.
+							Get started for free with 1,000 workflow runs every month. No
+							infrastructure to manage.
 						</p>
 						<Signup short />
 					</article>
