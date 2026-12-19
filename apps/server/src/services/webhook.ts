@@ -19,6 +19,7 @@ export const webhookExecution = async ({
 			userId: userWorkflowsTable.userId,
 			workflowId: userWorkflowsTable.id,
 			status: userWorkflowsTable.status,
+			task: workflowNodesTable.task,
 		})
 		.from(workflowNodesTable)
 		.where(eq(workflowNodesTable.id, webhookId))
@@ -26,9 +27,12 @@ export const webhookExecution = async ({
 			userWorkflowsTable,
 			eq(userWorkflowsTable.id, workflowNodesTable.workflowId),
 		);
-	console.log({ result, webhookId, executionId });
 
-	if (!result?.userId || !result?.workflowId)
+	if (
+		result?.task !== "trigger.webhook" ||
+		!result?.userId ||
+		!result?.workflowId
+	)
 		throw createHttpError.NotFound("invalid webhook URL");
 
 	if (!liveUpdates && result.status !== "active")

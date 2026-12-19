@@ -5,10 +5,15 @@ import {
 	webhook,
 } from "@/controllers/webhooks.controller.js";
 import { asyncHandler } from "@/utils/api.utils.js";
+import { authenticateUser } from "@/utils/auth.utils.js";
 
 const router = Router() as Router;
 
-router.post("/test/register/:webhookId", asyncHandler(registerTestWebhook));
+router.post(
+	"/test/register/:webhookId",
+	authenticateUser,
+	asyncHandler(registerTestWebhook),
+);
 
 router.post("/test/:webhookId", testWebhook);
 
