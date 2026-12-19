@@ -1,3 +1,4 @@
+import { cloudUsage } from "@nodebase/db";
 import { Router, urlencoded } from "express";
 import accountRouter from "@/routes/account.routes.js";
 import authRouter from "@/routes/auth.routes.js";
@@ -9,9 +10,15 @@ import workflowConnectionsRouter from "@/routes/workflow.connections.routes.js";
 import workflowExecutionsRouter from "@/routes/workflow.executions.routes.js";
 import workflowNodesRouter from "@/routes/workflow.nodes.routes.js";
 import workflowRouter from "@/routes/workflow.routes.js";
+import { authenticateUser } from "@/utils/auth.utils.js";
 
 const router = Router() as Router;
 
+router.get("/usage", authenticateUser, async (_req, res) => {
+	res
+		.set("Cache-Control", "no-store")
+		.json(await cloudUsage(res.locals.userId));
+});
 router.use("/auth", authRouter);
 
 router.use(urlencoded({ extended: true }));

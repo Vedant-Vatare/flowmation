@@ -8,6 +8,7 @@ import type { UserWorkflow } from "@nodebase/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Loader2, Plus } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
+import { CloudUsage } from "@/components/CloudUsage";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -174,6 +175,7 @@ export const Dashboard = ({ enrollment }: { enrollment?: ReactNode }) => {
 			</div>
 			<Separator />
 			{enrollment}
+			<CloudUsage />
 			{createError && (
 				<p role="alert" className="text-sm text-destructive">
 					{createError}

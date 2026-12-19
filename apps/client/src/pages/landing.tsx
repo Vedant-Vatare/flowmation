@@ -168,7 +168,7 @@ function Closing() {
 						<strong>Docker</strong>
 						<p>
 							Run Flowmation on your machine or server. Connect your own
-							accounts and keep control of your data.
+							accounts and keep control of your data without Cloud quotas.
 						</p>
 						<Button
 							asChild
