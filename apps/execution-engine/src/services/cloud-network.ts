@@ -1,44 +1,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { connection } from "@nodebase/queue";
 import { CloudLimit, cloud, limits } from "@nodebase/shared/cloud";
+import { fetchPublicUrl } from "./public-http.js";
 
 const executionContext = new AsyncLocalStorage<{
 	userId: string;
 	signal: AbortSignal;
 	isFreeUser: boolean;
 }>();
-const allowedProviderHosts = new Set([
-	"api.airtable.com",
-	"api.anthropic.com",
-	"api.atlassian.com",
-	"api.cal.com",
-	"api.clickup.com",
-	"api.deepseek.com",
-	"api.github.com",
-	"api.hubapi.com",
-	"api.linear.app",
-	"api.notion.com",
-	"api.openai.com",
-	"api.razorpay.com",
-	"api.telegram.org",
-	"api.todoist.com",
-	"api.trello.com",
-	"api.twilio.com",
-	"app.asana.com",
-	"auth.atlassian.com",
-	"discord.com",
-	"docs.googleapis.com",
-	"generativelanguage.googleapis.com",
-	"github.com",
-	"gmail.googleapis.com",
-	"oauth2.googleapis.com",
-	"openrouter.ai",
-	"sentry.io",
-	"sheets.googleapis.com",
-	"slack.com",
-	"www.googleapis.com",
-]);
-
 export function withCloudNetwork<T>(
 	userId: string,
 	signal: AbortSignal,
@@ -51,23 +20,6 @@ export function withCloudNetwork<T>(
 }
 
 const nativeFetch = globalThis.fetch;
-
-function validateDestination(url: URL) {
-	const isMailchimpHost = /^us\d+\.api\.mailchimp\.com$/.test(url.hostname);
-	if (
-		url.protocol !== "https:" ||
-		url.port ||
-		url.username ||
-		url.password ||
-		(!allowedProviderHosts.has(url.hostname) && !isMailchimpHost)
-	) {
-		throw new CloudLimit(
-			"destination",
-			"Destination unavailable on Cloud.",
-			403,
-		);
-	}
-}
 
 async function checkOutboundRateLimit(userId: string) {
 	const requestCount = await connection.eval(
@@ -109,18 +61,14 @@ async function fetchForExecution(
 ) {
 	const policy = executionContext.getStore();
 	if (!policy) return nativeFetch(input, init);
-	const url = new URL(input instanceof Request ? input.url : input);
-	validateDestination(url);
+	const request =
+		input instanceof Request
+			? new Request(input, init)
+			: new Request(input.toString(), init);
 	if (policy.isFreeUser) await checkOutboundRateLimit(policy.userId);
-	const signal = init?.signal
-		? AbortSignal.any([policy.signal, init.signal])
-		: policy.signal;
+	const signal = AbortSignal.any([policy.signal, request.signal]);
 	signal.throwIfAborted();
-	const response = await nativeFetch(input instanceof Request ? input : url, {
-		...init,
-		signal,
-		redirect: "error",
-	});
+	const response = await fetchPublicUrl(request, signal);
 
 	return policy.isFreeUser ? readLimitedResponse(response) : response;
 }

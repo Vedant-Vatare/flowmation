@@ -32,7 +32,6 @@ export function validSchedule(pattern: string) {
 }
 
 const restrictedDestinationTasks = [
-	"action.http",
 	"action.mongodb",
 	"action.postgres",
 	"action.redis",
