@@ -1,4 +1,9 @@
-import { CloudLimit, checkSize, cloud, limits } from "@nodebase/shared/cloud";
+import {
+	CloudLimit,
+	checkSize,
+	IS_CLOUD,
+	limits,
+} from "@nodebase/shared/cloud";
 import { and, eq, sql } from "drizzle-orm";
 import { cloudMonthly, cloudRuns } from "../db/schema.js";
 import { db } from "../index.js";
@@ -40,7 +45,7 @@ export async function budget(
 	countAttempt = false,
 	output?: unknown,
 ) {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	return db.transaction(async (tx) => {
 		const isFreeUser = (await cloudRole(owner, tx)) === "free";
 		const [execution] = await tx

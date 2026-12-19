@@ -1,5 +1,5 @@
 import { expireCloudRuns, getCloudCapacity, sweepCloud } from "@nodebase/db";
-import { cloud, rejectionCounts } from "@nodebase/shared/cloud";
+import { IS_CLOUD, rejectionCounts } from "@nodebase/shared/cloud";
 
 async function logCloudCapacity() {
 	try {
@@ -62,7 +62,7 @@ function markExpiredRuns() {
 }
 
 export function startCloudMaintenance() {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	scheduleCleanup();
 	markExpiredRuns();
 	setInterval(markExpiredRuns, FIVE_MINUTES_MS).unref();

@@ -1,6 +1,6 @@
 import type { WorkflowNode } from "../index.js";
 import { parseScheduleParams } from "../utils/schedule.js";
-import { CloudLimit, checkSize, cloud } from "./plan-limits.js";
+import { CloudLimit, checkSize, IS_CLOUD } from "./plan-limits.js";
 
 const MIN_SCHEDULE_INTERVAL_MINUTES = 15;
 
@@ -86,7 +86,7 @@ export function checkGraph(
 	connections: unknown[],
 	isFreeUser: boolean,
 ) {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	if (isFreeUser) {
 		checkSize("nodes", nodes.length);
 		checkSize("connections", connections.length);

@@ -1,5 +1,5 @@
 import type { WaitNode } from "@nodebase/shared";
-import { cloud } from "@nodebase/shared/cloud";
+import { IS_CLOUD } from "@nodebase/shared/cloud";
 import { retainExecutionOutputsForWait } from "@/services/executionStore.js";
 import type { NodeExecutorOutput } from "@/types/nodes.js";
 import { getResolvedParams } from "@/utils/node.executor.utils.js";
@@ -57,7 +57,7 @@ export const waitNodeExecutor = async (
 			message: "Waiting time must be a positive finite duration",
 		};
 	}
-	if (!cloud) await retainExecutionOutputsForWait(executionId, delay);
+	if (!IS_CLOUD) await retainExecutionOutputsForWait(executionId, delay);
 	return {
 		success: true,
 		status: "waiting",

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { connection } from "@nodebase/queue";
-import { CloudLimit, cloud, limits } from "@nodebase/shared/cloud";
+import { CloudLimit, IS_CLOUD, limits } from "@nodebase/shared/cloud";
 import { fetchPublicUrl } from "./public-http.js";
 
 const executionContext = new AsyncLocalStorage<{
@@ -14,7 +14,7 @@ export function withCloudNetwork<T>(
 	isFreeUser: boolean,
 	run: () => Promise<T>,
 ) {
-	return cloud
+	return IS_CLOUD
 		? executionContext.run({ userId, signal, isFreeUser }, run)
 		: run();
 }
@@ -73,4 +73,4 @@ async function fetchForExecution(
 	return policy.isFreeUser ? readLimitedResponse(response) : response;
 }
 
-if (cloud) globalThis.fetch = Object.assign(fetchForExecution, nativeFetch);
+if (IS_CLOUD) globalThis.fetch = Object.assign(fetchForExecution, nativeFetch);

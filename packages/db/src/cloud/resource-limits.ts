@@ -1,4 +1,4 @@
-import { checkSize, cloud } from "@nodebase/shared/cloud";
+import { checkSize, IS_CLOUD } from "@nodebase/shared/cloud";
 import { eq } from "drizzle-orm";
 import {
 	credentialsTable,
@@ -46,7 +46,7 @@ export async function checkResource(
 	resource: Resource,
 	workflowId?: string,
 ) {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	await acquireUsageLock(tx, owner);
 	if ((await cloudRole(owner, tx)) !== "free") return;
 	const currentCount = await countResource(tx, owner, resource, workflowId);
@@ -58,7 +58,7 @@ export function guardedInsert<T>(
 	workflowId: string | undefined,
 	insert: (tx: CloudTransaction | typeof db) => Promise<T>,
 ) {
-	if (!cloud) return insert(db);
+	if (!IS_CLOUD) return insert(db);
 	return db.transaction(async (tx) => {
 		await checkResource(tx, owner, resource, workflowId);
 		return insert(tx);

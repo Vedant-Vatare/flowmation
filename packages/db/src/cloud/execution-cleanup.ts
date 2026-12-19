@@ -1,4 +1,4 @@
-import { cloud } from "@nodebase/shared/cloud";
+import { IS_CLOUD } from "@nodebase/shared/cloud";
 import { and, eq, inArray, lt, lte, ne, notExists, sql } from "drizzle-orm";
 import {
 	adminstable,
@@ -90,12 +90,12 @@ async function deleteOldUsageRecords(
 }
 
 export async function expireCloudRuns() {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	await db.transaction((tx) => expireStaleRuns(tx, new Date()));
 }
 
 export async function sweepCloud(historyDays = 7) {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	await db.transaction(async (tx) => {
 		const [sweepLock] = (
 			await tx.execute(

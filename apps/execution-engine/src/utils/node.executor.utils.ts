@@ -7,7 +7,7 @@ import {
 	nodeParamValueRegistry,
 	type WorkflowNode,
 } from "@nodebase/shared";
-import { checkNodeRestrictions, cloud } from "@nodebase/shared/cloud";
+import { checkNodeRestrictions, IS_CLOUD } from "@nodebase/shared/cloud";
 import { UnrecoverableError } from "bullmq";
 import { FormatParamsValueExpressions } from "./resolve.params.expressions.js";
 import { recordNodeCompletion } from "./workflow.updates.utils.js";
@@ -25,7 +25,7 @@ export const prepareNodeForExecution = async (
 ): Promise<WorkflowNode> => {
 	const params = await getResolvedParams(node, executionId);
 	const parameters = Object.values(params);
-	if (cloud) checkNodeRestrictions({ task: node.task, parameters });
+	if (IS_CLOUD) checkNodeRestrictions({ task: node.task, parameters });
 	const prepared = { ...node };
 	preparedParameters.set(prepared, parameters);
 	return prepared;

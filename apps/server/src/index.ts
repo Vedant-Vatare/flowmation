@@ -1,4 +1,4 @@
-import { cloud, rejectionCounts } from "@nodebase/shared/cloud";
+import { IS_CLOUD, rejectionCounts } from "@nodebase/shared/cloud";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -19,7 +19,7 @@ function logCloudApiUsage() {
 	);
 }
 
-if (cloud) setInterval(logCloudApiUsage, 5 * 60_000).unref();
+if (IS_CLOUD) setInterval(logCloudApiUsage, 5 * 60_000).unref();
 
 app.set("trust proxy", process.env.TRUSTED_PROXY_ADDRESSES || "loopback");
 const isProduction = process.env.NODE_ENV === "production";
@@ -50,7 +50,7 @@ app.use("/api/v1", apiIpLimit);
 app.use(["/api/v1/triggers", "/api/v1/webhooks"], webhookIpLimit);
 app.use("/api/v1/triggers", triggerRouter);
 
-if (cloud)
+if (IS_CLOUD)
 	app.use("/api/v1/webhooks", express.json({ limit: "1mb", inflate: false }));
 app.use(express.json({ limit: "10mb" }));
 

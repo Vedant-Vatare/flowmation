@@ -1,5 +1,5 @@
 import { DrizzleQueryError } from "@nodebase/db";
-import { CloudLimit, cloud } from "@nodebase/shared/cloud";
+import { CloudLimit, IS_CLOUD } from "@nodebase/shared/cloud";
 import type {
 	ErrorRequestHandler,
 	NextFunction,
@@ -122,7 +122,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 	if (dbError) {
 		const errorCode = dbError.code as keyof typeof dbErrorMap;
 		const mappedError = dbErrorMap[errorCode];
-		console.error("Database request failed", cloud ? errorCode : err);
+		console.error("Database request failed", IS_CLOUD ? errorCode : err);
 
 		if (mappedError) {
 			return res.status(mappedError.status).json({
@@ -157,7 +157,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 		!("expose" in err && err.expose === false);
 	if (statusCode >= 500) {
 		const errorName = err instanceof Error ? err.name : "unknown";
-		console.error("Request failed", cloud ? errorName : err);
+		console.error("Request failed", IS_CLOUD ? errorName : err);
 	}
 	const message = canExpose
 		? err.message

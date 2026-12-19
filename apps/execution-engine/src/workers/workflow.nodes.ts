@@ -6,7 +6,7 @@ import {
 	type WorkflowNodesWorker,
 } from "@nodebase/queue";
 import { getNodeErrorSetting } from "@nodebase/shared";
-import { CloudLimit, cloud, limits } from "@nodebase/shared/cloud";
+import { CloudLimit, IS_CLOUD, limits } from "@nodebase/shared/cloud";
 import { type Job, UnrecoverableError, Worker } from "bullmq";
 import { executeNode } from "@/executer.js";
 import { withCloudNetwork } from "@/services/cloud-network.js";
@@ -25,7 +25,7 @@ import {
 } from "@/utils/workflow.updates.utils.js";
 
 async function beginNodeAttempt(userId: string, executionId: string) {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	if (!userId) throw new UnrecoverableError("Execution owner unavailable");
 	try {
 		return await recordNodeAttempt(userId, executionId);
@@ -205,12 +205,12 @@ workflowNodesWorker.on(
 	"failed",
 	async (job: Job<NodeJobPayload> | undefined, err: Error) => {
 		if (!job?.data.nodeExecutionId) return;
-		console.error(cloud ? err.name : err);
+		console.error(IS_CLOUD ? err.name : err);
 	},
 );
 
 workflowNodesWorker.on("error", (err) => {
-	console.error(cloud ? err.name : err);
+	console.error(IS_CLOUD ? err.name : err);
 });
 
 export const getNodeOutputPorts = (

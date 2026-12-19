@@ -5,7 +5,7 @@ import {
 	eq,
 	localAccountsTable,
 } from "@nodebase/db";
-import { cloud } from "@nodebase/shared/cloud";
+import { IS_CLOUD } from "@nodebase/shared/cloud";
 import { verifyJWT } from "@nodebase/shared/utils";
 import type { NextFunction, Request, Response } from "express";
 import createHttpError from "http-errors";
@@ -83,8 +83,8 @@ export const authenticateAdminUser = asyncHandler(
 			}
 			throw createHttpError.Unauthorized("Authentication failed");
 		}
-		res.locals.cloudRole = cloud ? "admin" : "local";
-		if (cloud) return next();
+		res.locals.cloudRole = IS_CLOUD ? "admin" : "local";
+		if (IS_CLOUD) return next();
 		return authenticatedApiLimit(req, res, next);
 	},
 );

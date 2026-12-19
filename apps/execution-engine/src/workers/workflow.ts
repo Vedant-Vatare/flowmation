@@ -24,7 +24,12 @@ import {
 	getNodeErrorSetting,
 	validateErrorConnections,
 } from "@nodebase/shared";
-import { CloudLimit, checkGraph, cloud, limits } from "@nodebase/shared/cloud";
+import {
+	CloudLimit,
+	checkGraph,
+	IS_CLOUD,
+	limits,
+} from "@nodebase/shared/cloud";
 import {
 	DelayedError,
 	type Job,
@@ -243,7 +248,7 @@ workflowWorker.on(
 	async (job: Job<WorkflowJobPayload> | undefined, err: Error) => {
 		if (!job?.data.executionId) return;
 		await finishRun(job.data.executionId);
-		console.error(cloud ? err.name : err);
+		console.error(IS_CLOUD ? err.name : err);
 
 		await updateWorkflowStatusQuery(
 			job.data.executionId,
@@ -258,7 +263,7 @@ workflowWorker.on(
 );
 
 workflowWorker.on("error", (err) => {
-	console.error(cloud ? err.name : err);
+	console.error(IS_CLOUD ? err.name : err);
 });
 
 type WorkflowTrigger = {
@@ -487,7 +492,7 @@ const handleSequentialNodeExecution = async (
 			globalPendingBranches,
 		);
 
-		if (cloud && nodeConfigs.delay) {
+		if (IS_CLOUD && nodeConfigs.delay) {
 			const delay = nodeConfigs.delay;
 			await pauseRun(job.data, delay);
 			await retainExecutionOutputsForWait(executionId, delay);

@@ -19,7 +19,7 @@ import {
 	type StoredHumanReview,
 	type WorkflowNode,
 } from "@nodebase/shared";
-import { CloudLimit, cloud } from "@nodebase/shared/cloud";
+import { CloudLimit, IS_CLOUD } from "@nodebase/shared/cloud";
 import { DelayedError, type Job, UnrecoverableError } from "bullmq";
 import {
 	restoreExecutionOutputs,
@@ -123,7 +123,7 @@ export const resumeWorkflowReview = async (
 	if (!saved)
 		throw new UnrecoverableError("The review node was removed from this run.");
 	const review = saved.review;
-	if (cloud) {
+	if (IS_CLOUD) {
 		const run = await db.query.cloudRuns.findFirst({
 			where: eq(cloudRuns.id, job.data.executionId),
 		});

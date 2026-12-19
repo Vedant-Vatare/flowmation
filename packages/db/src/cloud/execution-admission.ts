@@ -1,4 +1,9 @@
-import { CloudLimit, checkSize, cloud, limits } from "@nodebase/shared/cloud";
+import {
+	CloudLimit,
+	checkSize,
+	IS_CLOUD,
+	limits,
+} from "@nodebase/shared/cloud";
 import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { cloudMonthly, cloudRuns } from "../db/schema.js";
 import { db } from "../index.js";
@@ -142,7 +147,7 @@ export function startExecution(run: ExecutionRequest) {
 }
 
 export async function admit(run: ExecutionRequest, isStarting = false) {
-	if (!cloud) return false;
+	if (!IS_CLOUD) return false;
 	if (process.env.FLOWMATION_PAUSE_EXECUTIONS === "true")
 		throw new CloudLimit("maintenance", "Cloud execution is paused.", 429);
 	const { userId: owner, executionId: id } = run;

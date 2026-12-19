@@ -1,6 +1,6 @@
 import { recordNodeOutput } from "@nodebase/db";
 import type { NodeJobPayload } from "@nodebase/queue";
-import { cloud } from "@nodebase/shared/cloud";
+import { IS_CLOUD } from "@nodebase/shared/cloud";
 import {
 	completeNodeExecutionQuery,
 	createNodeExecutionQuery,
@@ -73,7 +73,7 @@ export const recordNodeExecutionFailed = async (
 	if (!jobData.nodeExecutionId)
 		throw new Error("node execution cannot be undefined");
 
-	if (cloud && jobData.userId) {
+	if (IS_CLOUD && jobData.userId) {
 		try {
 			await recordNodeOutput(jobData.userId, jobData.executionId, nodeOutput);
 		} catch {

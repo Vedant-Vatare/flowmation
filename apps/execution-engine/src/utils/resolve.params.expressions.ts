@@ -1,5 +1,5 @@
 import type { NodeParameters, NodePropertyType } from "@nodebase/shared";
-import { CloudLimit, cloud, limits } from "@nodebase/shared/cloud";
+import { CloudLimit, IS_CLOUD, limits } from "@nodebase/shared/cloud";
 import { getNodeOutput } from "@/services/executionStore.js";
 
 const EXPRESSION_REGEX = /\{\{\s*([^}.]+?)(?:\.([^}]+?))?\s*\}\}/g;
@@ -65,7 +65,7 @@ async function resolveValue(
 	}
 
 	let result = str;
-	let resolvedBytes = cloud ? Buffer.byteLength(str) : 0;
+	let resolvedBytes = IS_CLOUD ? Buffer.byteLength(str) : 0;
 	for (const match of matches) {
 		const [full, nodeName, path] = match;
 		if (!full || !nodeName) continue;
@@ -80,7 +80,7 @@ async function resolveValue(
 					? JSON.stringify(val)
 					: String(val);
 
-		if (cloud) {
+		if (IS_CLOUD) {
 			resolvedBytes += Buffer.byteLength(stringified) - Buffer.byteLength(full);
 			if (resolvedBytes > limits.runBytes)
 				throw new CloudLimit(

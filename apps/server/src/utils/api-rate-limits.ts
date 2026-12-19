@@ -1,5 +1,5 @@
 import { redis } from "@nodebase/redis";
-import { cloud, limits } from "@nodebase/shared/cloud";
+import { IS_CLOUD, limits } from "@nodebase/shared/cloud";
 import { ipKeyGenerator, type Options, rateLimit } from "express-rate-limit";
 import { type RedisReply, RedisStore } from "rate-limit-redis";
 
@@ -36,26 +36,26 @@ export const webhookIpLimit = apiRateLimit("webhook-ip", {
 });
 
 export const authenticatedApiLimit = apiRateLimit("api-user", {
-	limit: cloud ? limits.api : 480,
+	limit: IS_CLOUD ? limits.api : 480,
 	keyGenerator: userKey,
 	passOnStoreError: true,
 });
 
 export const workflowEditLimit = apiRateLimit("workflow-edit", {
-	limit: cloud ? limits.edits : 180,
+	limit: IS_CLOUD ? limits.edits : 180,
 	keyGenerator: userKey,
 	skip: (req, res) =>
 		isCloudAdmin(req, res) || ["GET", "HEAD", "OPTIONS"].includes(req.method),
 });
 
 export const workflowRunLimit = apiRateLimit("workflow-run", {
-	limit: cloud ? limits.minute : 20,
+	limit: IS_CLOUD ? limits.minute : 20,
 	skip: isCloudAdmin,
 	keyGenerator: userKey,
 });
 
 export const workflowImportLimit = apiRateLimit("workflow-import", {
-	limit: cloud ? limits.imports : 10,
+	limit: IS_CLOUD ? limits.imports : 10,
 	skip: isCloudAdmin,
 	keyGenerator: userKey,
 });

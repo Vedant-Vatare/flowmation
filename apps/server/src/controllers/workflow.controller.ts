@@ -31,7 +31,7 @@ import {
 	type WorkflowFile,
 	workflowFileSchema,
 } from "@nodebase/shared";
-import { checkSize, cloud, limits } from "@nodebase/shared/cloud";
+import { checkSize, IS_CLOUD, limits } from "@nodebase/shared/cloud";
 import { parseScheduleParams } from "@nodebase/shared/utils";
 import type { Request, Response } from "express";
 import createHttpError from "http-errors";
@@ -364,7 +364,7 @@ export const deleteWorkflow = async (req: Request, res: Response) => {
 				...jobs.executionIds,
 			]),
 		];
-		if (cloud && executionIds.length)
+		if (IS_CLOUD && executionIds.length)
 			await tx
 				.update(cloudRuns)
 				.set({ state: "done", expires: null })

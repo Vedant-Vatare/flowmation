@@ -5,7 +5,7 @@ const deployment =
 if (!["cloud", "self-hosted"].includes(deployment))
 	throw new Error("Invalid FLOWMATION_DEPLOYMENT");
 
-export const cloud = deployment === "cloud";
+export const IS_CLOUD = deployment === "cloud";
 export const limits = {
 	workflows: 10,
 	credentials: 100,
@@ -56,7 +56,7 @@ export class CloudLimit extends Error {
 	) {
 		super(message);
 		this.name = "CloudLimit";
-		if (cloud) rejections.set(code, (rejections.get(code) ?? 0) + 1);
+		if (IS_CLOUD) rejections.set(code, (rejections.get(code) ?? 0) + 1);
 	}
 }
 

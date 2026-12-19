@@ -1,4 +1,9 @@
-import { CloudLimit, checkSize, cloud, limits } from "@nodebase/shared/cloud";
+import {
+	CloudLimit,
+	checkSize,
+	IS_CLOUD,
+	limits,
+} from "@nodebase/shared/cloud";
 import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { cloudRuns } from "../db/schema.js";
 import { db } from "../index.js";
@@ -8,7 +13,7 @@ import { acquireUsageLock, cloudRole } from "./usage-access.js";
 const WAIT_RESUME_GRACE_MS = 10 * 60 * 1000;
 
 export async function finishRun(id: string) {
-	if (cloud && id)
+	if (IS_CLOUD && id)
 		await db
 			.update(cloudRuns)
 			.set({ state: "done", expires: null })
@@ -34,7 +39,7 @@ function getPauseExpiry(
 }
 
 export async function pauseRun(run: ExecutionRequest, delayMs?: number) {
-	if (!cloud) return;
+	if (!IS_CLOUD) return;
 	await db.transaction(async (tx) => {
 		const owner = run.userId;
 		await acquireUsageLock(tx, owner);
