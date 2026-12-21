@@ -246,7 +246,7 @@ function AddCredentialContent({ onDone }: { onDone: () => void }) {
 						)}
 						<div className="flex flex-wrap gap-2">
 							<Button
-								className="credential-primary"
+								variant="primary"
 								type="submit"
 								disabled={busy || !name.trim()}
 							>

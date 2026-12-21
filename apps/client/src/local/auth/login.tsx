@@ -98,7 +98,12 @@ export function LocalLogin() {
 						{errors.root.message}
 					</p>
 				)}
-				<Button type="submit" disabled={isSubmitting} className="min-h-11">
+				<Button
+					type="submit"
+					variant="primary"
+					disabled={isSubmitting}
+					className="min-h-11"
+				>
 					{isSubmitting ? "Signing in…" : "Sign in"}
 				</Button>
 				<LegalLinks />

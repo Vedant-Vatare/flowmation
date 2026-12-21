@@ -407,7 +407,9 @@ function Sidebar({
 						className={mobileTrigger ? "absolute top-4 left-4 p-0" : "sr-only"}
 					>
 						<SheetTitle>{props["aria-label"] ?? "Sidebar"}</SheetTitle>
-						<SheetDescription>Displays the mobile sidebar.</SheetDescription>
+						<SheetDescription className="sr-only">
+							Displays the mobile sidebar.
+						</SheetDescription>
 					</SheetHeader>
 					<div className="flex h-full w-full flex-col">{children}</div>
 				</SheetContent>

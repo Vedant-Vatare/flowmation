@@ -35,6 +35,7 @@ export function PasskeyEnrollment({ onDismiss }: { onDismiss: () => void }) {
 					Set up later
 				</Button>
 				<Button
+					variant="primary"
 					disabled={registration.isPending}
 					onClick={() =>
 						registration.mutate(undefined, {

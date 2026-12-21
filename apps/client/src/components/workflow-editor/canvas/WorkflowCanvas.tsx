@@ -298,6 +298,7 @@ const WorkflowCanvas = () => {
 
 	return (
 		<FlowCanvas
+			showMiniMap={!isMobile}
 			nodes={canvasNodes}
 			edges={canvasEdges}
 			onNodeClick={(_e, node) => handleNodeClick(node)}

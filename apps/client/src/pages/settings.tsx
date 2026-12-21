@@ -35,8 +35,6 @@ const tabs = [
 ] as const;
 const useAccount = () =>
 	useQuery({ queryKey: ["account"], queryFn: getAccount, staleTime: 60_000 });
-const neutral =
-	"bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-foreground/30";
 
 export function SettingsLayout({
 	showSecurity = true,
@@ -192,7 +190,7 @@ export function AccountSettings() {
 				) : (
 					<Button
 						type="button"
-						variant="outline"
+						variant="primary"
 						disabled={busy}
 						onClick={() => {
 							google.reset();
@@ -272,8 +270,7 @@ export function AccountSettings() {
 							</Button>
 							<Button
 								type="submit"
-								variant="secondary"
-								className={neutral}
+								variant="primary"
 								disabled={
 									busy || !value.trim() || value.trim() === account[editField]
 								}
@@ -392,7 +389,7 @@ export function SecuritySettings() {
 					</p>
 				</div>
 				<Button
-					variant="outline"
+					variant="primary"
 					disabled={adding}
 					onClick={() => void addPasskey()}
 				>

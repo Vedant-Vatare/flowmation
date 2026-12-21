@@ -70,11 +70,12 @@ export const WorkflowNameSection = memo(() => {
 				{isEditing ? (
 					<>
 						<input
+							aria-label="Workflow name"
 							ref={inputRef}
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							onKeyDown={handleKeyDown}
-							className="h-7 py-1 px-2.5 text-sm tracking-wide rounded-md border-0 bg-accent outline-none field-sizing-content min-w-32"
+							className="h-7 py-1 px-2.5 text-sm tracking-wide rounded-md border-0 bg-accent outline-none field-sizing-content min-w-[min(8rem,100%)] max-w-full max-sm:text-base"
 						/>
 						<motion.div
 							initial={{ scaleX: 0 }}
@@ -94,6 +95,7 @@ export const WorkflowNameSection = memo(() => {
 				variant="ghost"
 				size="icon-sm"
 				className="text-muted-foreground"
+				aria-label={isEditing ? "Save workflow name" : "Rename workflow"}
 				onClick={isEditing ? handleSave : handleStartEditing}
 				disabled={updateUserWorkflow.isPending}
 			>

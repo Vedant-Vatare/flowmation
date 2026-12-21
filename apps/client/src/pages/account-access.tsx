@@ -570,6 +570,7 @@ export function AccountAccess({ signup }: { signup: boolean }) {
 					)}
 					<Button
 						type="submit"
+						variant="primary"
 						disabled={busy}
 						className={challenge ? "mt-1 min-h-12 w-full" : "min-h-11 w-full"}
 					>

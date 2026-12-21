@@ -176,7 +176,7 @@ const ZoomControls = () => {
 	}, [viewport, isEditing]);
 
 	return (
-		<div className="flex h-9 items-center gap-0.5 rounded-lg border border-border bg-sidebar-accent px-1.5 py-1">
+		<div className="flex h-9 items-center gap-0.5 rounded-lg border border-border bg-sidebar-accent px-1.5 py-1 max-sm:h-auto max-sm:gap-0 max-sm:p-0 max-sm:[&>button]:h-11">
 			<ControlButton onClick={() => zoomOut()} title="Zoom out">
 				<Minus size={16} strokeWidth={2} />
 			</ControlButton>
@@ -192,12 +192,12 @@ const ZoomControls = () => {
 					}}
 					onBlur={commitZoomInput}
 					onKeyDown={handleZoomInputKeyDown}
-					className="w-11.25 rounded border border-border bg-background px-1 py-0.5 text-center text-[0.8125rem] font-medium text-foreground"
+					className="w-11.25 max-sm:h-11 max-sm:w-13 max-sm:text-base rounded border border-border bg-background px-1 py-0.5 text-center text-[0.8125rem] font-medium text-foreground"
 				/>
 			) : (
 				<button
 					type="button"
-					className="wf-control-btn min-w-10 cursor-pointer rounded px-1 text-[0.8125rem] font-medium text-foreground"
+					className="wf-control-btn min-w-10 max-sm:w-13 cursor-pointer rounded px-1 text-[0.8125rem] font-medium text-foreground"
 					onClick={() => {
 						setIsEditing(true);
 						setTimeout(() => inputRef.current?.focus(), 0);
@@ -448,7 +448,7 @@ const UndoRedoControls = () => {
 	}, [handleUndo, handleRedo]);
 
 	return (
-		<div className="flex h-9 items-center gap-1 rounded-lg border border-border bg-sidebar-accent px-1.5 py-1">
+		<div className="flex h-9 items-center gap-1 rounded-lg border border-border bg-sidebar-accent px-1.5 py-1 max-sm:h-auto max-sm:gap-0 max-sm:p-0 max-sm:[&>button]:h-11">
 			<ControlButton
 				onClick={handleUndo}
 				disabled={!canUndo || saving || restoring || checkingHistory}
@@ -549,10 +549,12 @@ const LiveLogsButton = () => {
 
 export function WorkflowControls() {
 	return (
-		<div className="absolute bottom-7 left-1/2 z-5 -translate-x-1/2">
-			<div className="flex items-center gap-3">
+		<div className="pointer-events-none @container absolute inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-7 z-5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+			<div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 [&>*]:pointer-events-auto max-sm:[&_.wf-control-btn.size-7]:w-[clamp(2.25rem,12.5cqw,2.75rem)]">
 				<ZoomControls />
 				<UndoRedoControls />
+			</div>
+			<div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 [&>*]:pointer-events-auto max-sm:[&_button]:h-11">
 				<TestWorkflowButton />
 				<LiveLogsButton />
 			</div>

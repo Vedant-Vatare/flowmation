@@ -137,6 +137,7 @@ export function LocalAccountSettings() {
 									</Button>
 									<Button
 										type="submit"
+										variant="primary"
 										disabled={
 											save.isPending ||
 											!name.trim() ||

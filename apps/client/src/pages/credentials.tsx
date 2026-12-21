@@ -98,10 +98,7 @@ export function CredentialsPage() {
 							Manage the accounts your workflows use.
 						</p>
 					</div>
-					<Button
-						className="credential-primary"
-						onClick={() => setAdding(true)}
-					>
+					<Button variant="primary" onClick={() => setAdding(true)}>
 						<Plus />
 						Add credential
 					</Button>
@@ -158,7 +155,8 @@ export function CredentialsPage() {
 							workflows.
 						</p>
 						<Button
-							className="credential-primary mt-6"
+							variant="primary"
+							className="mt-6"
 							onClick={() => setAdding(true)}
 						>
 							<Plus />

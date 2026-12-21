@@ -195,7 +195,7 @@ export function CredentialDetails({
 						)}
 						<div className="flex flex-wrap gap-2">
 							<Button
-								className="credential-primary"
+								variant="primary"
 								type="submit"
 								disabled={busy || !name.trim()}
 							>
